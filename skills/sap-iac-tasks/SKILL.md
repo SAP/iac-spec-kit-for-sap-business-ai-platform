@@ -7,7 +7,7 @@ metadata:
   version: "1.3"
 ---
 
-# BTP IaC — Tasks
+# SAP IaC — Tasks
 
 Consolidates `specs/landscape.md`, `specs/services.md`, and `specs/trust.md` into a single dependency-ordered task list with IDs, structured task metadata, and parallel execution markers. Preserve every Cloud Foundry environment, Kyma environment, and Cloud Foundry space from the landscape as a task with its subaccount, type, and name; order each after its subaccount and Cloud Foundry spaces after their Cloud Foundry environment. Every `btp_subaccount_environment_instance` task MUST carry `environment_type` in its metadata: `cloudfoundry` for Cloud Foundry environments, `kyma` for Kyma environments. This field is the sole discriminator used by `/sap-iac.generate` to decide whether to emit the CF landscape-label lookup pattern.
 

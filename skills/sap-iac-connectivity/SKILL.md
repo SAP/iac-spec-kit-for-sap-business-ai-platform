@@ -7,7 +7,7 @@ metadata:
   version: "1.0"
 ---
 
-# BTP IaC — Connectivity
+# SAP IaC — Connectivity
 
 Elicits and structures BTP destination and destination-certificate requirements for a project.
 

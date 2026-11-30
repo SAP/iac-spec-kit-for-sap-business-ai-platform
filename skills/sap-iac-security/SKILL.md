@@ -7,7 +7,7 @@ metadata:
   version: "1.1"
 ---
 
-# BTP IaC — Security
+# SAP IaC — Security
 
 Identifies the authentication and authorisation requirements — role collection definitions, user assignments, IdP trust configurations, and role collection assignments.
 

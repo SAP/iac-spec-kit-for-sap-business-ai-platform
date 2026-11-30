@@ -7,7 +7,7 @@ metadata:
   version: "1.2"
 ---
 
-# BTP IaC — Analyse
+# SAP IaC — Analyse
 
 Analyses code — or a live SAP BTP landscape, read-only — to extract concrete infrastructure signals and enriches `specs/scenario.md` in place. There are three input sources: **application source code**, **Terraform code**, and the **live SAP BTP platform** (queried through an authenticated BTP CLI or BTP MCP integration). Findings are recorded as **observed facts with evidence, a confidence level, and a source** — not as approved desired state. Downstream skills consume reviewed requirements, so never present a raw implementation detail as intent.
 
