@@ -565,3 +565,155 @@ Before generating a resource whose task metadata carries `deprecated = true`, th
 #### Scenario: deprecated resource generated with warning
 - **WHEN** a task in `specs/tasks.md` has `deprecated = true` in its metadata
 - **THEN** the command prints a deprecation warning identifying the service/plan and generates the resource as specified without blocking
+
+### Requirement: offer opt-in brownfield import mode
+
+The command SHALL offer a brownfield import mode that emits Terraform `import` blocks for generated resources. It SHALL offer this mode only when `specs/scenario.md` contains an `### Import identities` subsection (written by `/sap-iac.analyse`). When identities are present, the command SHALL ask the user once — after the stage-filter and provider-authentication prompts and before writing any file — whether to generate import blocks, and SHALL apply the answer to the entire run. When no import identities are present, the command SHALL NOT ask and SHALL generate exactly as a greenfield run.
+
+#### Scenario: import mode offered when identities present
+- **WHEN** `specs/scenario.md` contains an `### Import identities` subsection and generation starts
+- **THEN** the command asks once whether to generate import blocks, after the stage-filter and auth prompts and before writing any file
+
+#### Scenario: no identities means greenfield behaviour unchanged
+- **WHEN** `specs/scenario.md` contains no `### Import identities` subsection
+- **THEN** the command does not ask about import mode and generates identical output to a greenfield run
+
+#### Scenario: user declines import mode
+- **WHEN** import identities are present but the user declines import mode
+- **THEN** the command generates HCL without any `import` block and without a `required_version` bump introduced by this capability
+
+### Requirement: emit import blocks for matched resources only
+
+In brownfield import mode, after writing a resource's HCL the command SHALL emit a Terraform `import` block in the same configuration unit binding that resource's address to a discovered platform import ID, but only when exactly one import identity matches the resource by provider resource type **and** natural key (including parent scope). When zero identities match, or more than one matches, the command SHALL emit the resource **without** an import block and SHALL record it for the completion report. The command SHALL NOT emit an `import` block with a guessed, inferred, or ambiguous import ID.
+
+#### Scenario: unique match emits import block
+- **WHEN** a generated resource has exactly one matching platform import identity by resource type and natural key
+- **THEN** the command emits `import { to = <resource address>  id = "<platform import id>" }` in the same configuration unit as the resource
+
+#### Scenario: no match emits resource without import block
+- **WHEN** a generated resource has no matching platform import identity
+- **THEN** the command emits the resource with no `import` block and records it as unmatched for the completion report
+
+#### Scenario: ambiguous match is never guessed
+- **WHEN** more than one platform import identity matches a generated resource
+- **THEN** the command emits the resource with no `import` block, records the ambiguity for the completion report, and does not choose one identity
+
+### Requirement: source import-ID format authoritatively
+
+In brownfield import mode the command SHALL determine the expected import-ID format for each resource type from the authoritative provider schema it already looks up (terraform MCP `search_providers` then `get_provider_details`, with the registry WebFetch fallback), and SHALL validate the shape of each import-ID string from `specs/scenario.md` against that format before emitting its `import` block. The command SHALL NOT hardcode per-resource-type import-ID formats and SHALL NOT emit an `import` block whose ID does not match the authoritative format, recording the mismatch for the completion report instead.
+
+#### Scenario: import ID validated against provider format
+- **WHEN** the command is about to emit an import block for a resource type
+- **THEN** it has looked up that resource type's import-ID format from the authoritative provider schema and the emitted ID conforms to that format
+
+#### Scenario: malformed import ID is not emitted
+- **WHEN** a recorded import-ID string does not conform to the resource type's authoritative import-ID format
+- **THEN** the command omits the import block for that resource and records the mismatch for the completion report
+
+### Requirement: set required_version when import blocks are emitted
+
+When at least one `import` block is emitted in a configuration unit, the command SHALL ensure that unit's `terraform {}` block declares `required_version = ">= 1.5"`. When another rule sets its own minimum for that unit (for example the Cloud Foundry `terraform_data` rule's `>= 1.4`), the command SHALL declare the highest of the applicable constraints, which for an import-emitting unit is never below `>= 1.5`. When no `import` block is emitted in a unit, this capability SHALL NOT add or raise its `required_version`.
+
+#### Scenario: required_version raised for import blocks
+- **WHEN** a configuration unit emits at least one `import` block
+- **THEN** its `terraform {}` block declares `required_version = ">= 1.5"` (or a higher constraint when another rule requires one)
+
+#### Scenario: no import blocks leaves required_version unchanged
+- **WHEN** a configuration unit emits no `import` block
+- **THEN** this capability does not add or raise that unit's `required_version`
+
+### Requirement: do not execute plan or apply in import mode
+
+In brownfield import mode the command SHALL run only `terraform init`, `terraform fmt --recursive`, and `terraform validate` on each generated directory, exactly as in greenfield mode. It SHALL NOT run `terraform plan`, `terraform apply`, or `terraform import`, and SHALL NOT perform any BTP state mutation. Reconciling the generated configuration with the live account to a zero-change plan remains the user's responsibility.
+
+#### Scenario: import mode does not run plan or apply
+- **WHEN** generation completes in brownfield import mode and all directories validate
+- **THEN** the command has run only `init`, `fmt`, and `validate`, has not run `plan`, `apply`, or `terraform import`, and leaves the files as unstaged working-tree changes
+
+### Requirement: report import coverage and required follow-up
+
+In brownfield import mode the command's completion report SHALL state, per configuration unit: the resources bound with an import block, the resources emitted without one (with the reason — unmatched, ambiguous, or malformed ID), and the instruction that the user must run `terraform plan` and resolve any diffs before `apply`. The report SHALL specifically warn where generated HCL is expected to differ from imported state — notably the `btp_subaccount` subdomain, to which generation appends a random UUID suffix that an existing subaccount will not have.
+
+#### Scenario: coverage and follow-up reported
+- **WHEN** generation completes in brownfield import mode
+- **THEN** the completion report lists bound and unbound resources with reasons and instructs the user to run `terraform plan` and resolve diffs before applying
+
+#### Scenario: subdomain diff warned
+- **WHEN** a `btp_subaccount` resource is emitted with an import block in brownfield mode
+- **THEN** the completion report warns that the generated random-UUID subdomain suffix will differ from the existing subaccount's subdomain and must be reconciled before apply
+
+
+### Requirement: isolate generated output from the user's Terraform directory
+
+When `specs/scenario.md` or `specs/terraform-snapshot.md` records one or more existing Terraform directories, the command SHALL write all generated files into the spec-kit `terraform/` directory at the project root and SHALL NOT write, move, modify, or delete any file inside a recorded existing-Terraform directory. This SHALL hold regardless of the brownfield prompt answer. The command SHALL resolve its output path and each recorded existing-Terraform path to absolute paths and SHALL refuse to run — writing nothing — if the output path equals, is inside, or is a parent of any recorded existing-Terraform path. The completion report SHALL state: "New configuration written to `terraform/`. Your existing directory at `<path>` was not modified."
+
+#### Scenario: overlap refused before writing
+- **WHEN** the `terraform/` output path equals, is inside, or is a parent of a recorded existing-Terraform directory
+- **THEN** the command stops, reports the overlap and recorded path, and writes nothing
+
+#### Scenario: existing Terraform never modified
+- **WHEN** generation runs with an existing-Terraform directory recorded
+- **THEN** the command writes only inside `terraform/`, never into the user's directory, and the report confirms the user's directory was not modified
+
+### Requirement: classify each resource as NEW, EXISTING-PLATFORM, or EXISTING-TF
+
+When `specs/scenario.md` contains an `### Import identities` subsection with at least one row (equivalently a `specs/terraform-snapshot.md` with identities), the command SHALL enter conflict-aware mode automatically and SHALL ask once — after the stage-filter and auth prompts, before writing any file — whether to adopt/reference existing resources. Before writing HCL for each resource it SHALL classify it by matching provider resource type and natural key: **NEW** (no match → greenfield create), **EXISTING-PLATFORM** (matches an identity with `Source = platform` → import block), or **EXISTING-TF** (matches the snapshot with `Source = terraform` → take-ownership or reference-only). The command SHALL NOT silently emit a managed resource that conflicts with an existing one, and SHALL treat a snapshot resource recorded `unresolved` as a potential conflict to ask about rather than assume NEW. When no identities are present the command SHALL NOT ask and SHALL generate identical output to a greenfield run.
+
+#### Scenario: conflict-aware mode auto-activates
+- **WHEN** `specs/scenario.md` carries an `### Import identities` subsection with at least one row
+- **THEN** the command enters conflict-aware mode and asks once whether to adopt/reference existing resources
+
+#### Scenario: resource classified before writing
+- **WHEN** the command is about to write a resource in conflict-aware mode
+- **THEN** it classifies the resource NEW, EXISTING-PLATFORM, or EXISTING-TF before emitting HCL
+
+#### Scenario: greenfield output unchanged without identities
+- **WHEN** no `### Import identities` subsection and no snapshot are present
+- **THEN** the command does not prompt for brownfield handling and produces greenfield output
+
+### Requirement: resolve EXISTING-TF resources by take-ownership or reference-only
+
+For each EXISTING-TF resource type, the command SHALL ask the user once per resource type (not per instance), before writing any file, to choose take-ownership or reference-only, defaulting to reference-only.
+
+- **take-ownership:** emit the resource HCL as in greenfield and an `import { to = <address>  id = "<import-id>" }` block alongside it; set the unit's `required_version` to `>= 1.5`; and in the completion report warn that the resource will be managed by the new config and must be removed from the old configuration and its state before `terraform apply` to avoid dual-management.
+- **reference-only:** emit a `data "<resource_type>" "<label>"` block populated from the snapshot natural key (schema via the terraform MCP lookup), reference it from every dependent resource as `data.<type>.<label>.<attribute>`, emit no `import` block, and annotate the data block as referencing an externally managed resource.
+
+#### Scenario: take-ownership emits resource and import block
+- **WHEN** the user chooses take-ownership for an EXISTING-TF resource type
+- **THEN** the command emits the resource HCL plus an `import` block, sets `required_version >= 1.5`, and warns about dual-management and state removal in the report
+
+#### Scenario: reference-only emits a data source
+- **WHEN** the user chooses reference-only for an EXISTING-TF resource type
+- **THEN** the command emits a `data` block from the snapshot natural key with no import block, and dependent resources reference `data.<type>.<label>.<attribute>`
+
+### Requirement: guard inferred-confidence import IDs
+
+When a take-ownership import ID has `inferred` (config-derived) rather than `observed` (state-derived) confidence, the command SHALL emit the import block with a warning comment (`# import ID is config-derived — verify against actual state before applying`) and add the resource to the completion report's "needs verification" list. It SHALL NOT silently emit a possibly-wrong import ID; an `unresolved` ID SHALL instead be lifted to a placeholder variable and flagged.
+
+#### Scenario: inferred ID flagged
+- **WHEN** a take-ownership import ID has `inferred` confidence
+- **THEN** the import block carries a verification warning comment and the resource appears in the report's needs-verification list
+
+#### Scenario: unresolved ID lifted to placeholder
+- **WHEN** a take-ownership import ID is `unresolved`
+- **THEN** the command lifts it to a placeholder variable for the user to supply rather than emitting a guessed ID
+
+### Requirement: bridge references to externally managed resources
+
+When a reference-only `data` source is emitted, the command SHALL populate it from the snapshot natural key using attribute names from the authoritative provider schema, and SHALL add a comment block to the unit's `terraform.tfvars.example` noting that the referenced resource is managed externally and which attributes the configuration consumes. When the referenced resource lives in a separate Terraform root, the command SHALL follow the existing cross-stage handover pattern (a `variables.tf` comment naming the external root and a `terraform.tfvars.example` entry) rather than generating a `terraform_remote_state` data source.
+
+#### Scenario: data source populated from natural key
+- **WHEN** a reference-only data source is emitted
+- **THEN** its attributes come from the snapshot natural key resolved against the provider schema, and `terraform.tfvars.example` documents the external dependency
+
+#### Scenario: cross-root reference uses handover comments
+- **WHEN** the referenced resource is in a separate Terraform root
+- **THEN** the command emits handover comments and a `terraform.tfvars.example` entry and does not generate a `terraform_remote_state` data source
+
+### Requirement: do not execute or modify existing Terraform in conflict-aware mode
+
+In conflict-aware mode the command SHALL run only `terraform init`, `terraform fmt --recursive`, and `terraform validate` on its own generated directory. It SHALL NOT run `terraform plan`, `terraform apply`, or `terraform import`, and SHALL NOT run any command that mutates BTP or the user's existing Terraform or its state.
+
+#### Scenario: no execution against existing Terraform
+- **WHEN** generation completes in conflict-aware mode
+- **THEN** only `init`, `fmt`, and `validate` have run on the generated directory, with no `plan`, `apply`, `terraform import`, or state mutation of the user's Terraform

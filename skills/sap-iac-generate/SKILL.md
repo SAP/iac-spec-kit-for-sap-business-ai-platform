@@ -1,10 +1,10 @@
 ---
 name: sap-iac-generate
-description: Generates complete, validated Terraform HCL by executing each task in dependency order.
+description: Generates complete, validated Terraform HCL by executing each task in dependency order, with conflict-aware brownfield mode (import or data-source) and strict output isolation from existing Terraform.
 license: Apache-2.0
 metadata:
   author: SAP
-  version: "1.7"
+  version: "1.9"
 ---
 
 # BTP IaC — Generate
@@ -674,19 +674,97 @@ btp_subaccount_role_collection_base_dev_admins_description = "<optional descript
 
 ---
 
+## Output isolation
+
+Before writing any file, if `specs/scenario.md` or `specs/terraform-snapshot.md` records one or more **existing Terraform directories** (analysed by `/sap-iac.analyse`):
+
+- **Never** write, move, modify, or delete any file inside those directories. This is unconditional — it holds regardless of the brownfield prompt answer.
+- Write **all** generated files into the spec-kit-managed `terraform/` directory at the project root, using the standard per-unit layout.
+- Resolve both the `terraform/` output path and each recorded existing-TF path to absolute paths. If the output path is equal to, inside, or a parent of any recorded existing-TF path, **STOP** before writing anything and report the overlap and the recorded path. (`/sap-iac.analyse` already warns at analysis time when an existing directory coincides with `terraform/`.)
+- In the completion report, state explicitly: "New configuration written to `terraform/`. Your existing directory at `<path>` was not modified."
+
+---
+
+## Brownfield mode (conflict-aware)
+
+Brings resources that already exist — discovered on the live platform or in the user's existing Terraform — under the new configuration without creating duplicates. Greenfield runs (no import identities, no snapshot) are **byte-for-byte unchanged**.
+
+### Activation
+
+Enter conflict-aware mode automatically when `specs/scenario.md` contains an `### Import identities` subsection with at least one row (equivalently, `specs/terraform-snapshot.md` exists with at least one import identity). No extra flag is needed: ask once — **after** the stage-filter and provider-authentication prompts and **before** writing any file — "Existing resources were discovered. Generate `import`/`data` blocks so the configuration adopts or references them instead of creating duplicates? (yes/no)". Apply the answer to the whole run. If the user declines, generate greenfield: no `import`/`data` blocks and no `required_version` bump from this mode.
+
+### Three-way classification
+
+For each resource in `specs/tasks.md`, classify it **before** writing HCL, matching by provider resource type + natural key against the `### Import identities` rows and the `specs/terraform-snapshot.md` inventory:
+
+- **NEW** — no matching identity → greenfield create (behaviour unchanged).
+- **EXISTING-PLATFORM** — matches an `### Import identities` row with `Source = platform` → emit an `import` block (see *EXISTING-PLATFORM*).
+- **EXISTING-TF** — matches a resource in the snapshot (`Source = terraform`) → conflict-aware handling (see *EXISTING-TF*).
+
+Never silently emit a managed resource that conflicts with an existing one. A snapshot resource recorded `unresolved` is treated as a **potential** conflict → ask rather than assume NEW.
+
+### EXISTING-PLATFORM — import blocks
+
+For each resource matched to exactly one `### Import identities` row (`Source = platform`), after writing the resource block emit a matching `import` block in the **same** configuration unit:
+
+```hcl
+import {
+  to = btp_subaccount.dev
+  id = "<platform import id>"
+}
+```
+
+Zero matches → emit the resource with no `import` block and record it unmatched. More than one match → emit no `import` block, record the ambiguity, and never guess. Determine the expected import-ID format from the authoritative provider schema (see *Provider Schema Lookup*); validate each ID's shape before emitting and, on a mismatch, omit the block and record it.
+
+### EXISTING-TF — take-ownership or reference-only
+
+For each EXISTING-TF **resource type** found, ask once (not per instance), before writing any file: "Resources of type `<type>` already exist in your Terraform. **Take ownership** (manage them in the new config) or **reference only** (read them as data sources)?" Default to **reference-only** if the user does not choose — it never risks dual-management.
+
+**Take-ownership:**
+- Emit the resource HCL exactly as in greenfield.
+- Emit an `import { to = <address>  id = "<import-id>" }` block alongside it, using the import ID from the snapshot/`### Import identities`.
+- **inferred-ID guard** — when the import ID's confidence is `inferred` (config-derived, not state-derived), emit a warning comment above the block: `# import ID is config-derived — verify against actual state before applying`, and add the resource to the completion report's **needs-verification** list. Never silently emit a possibly-wrong ID. If the ID is `unresolved`, lift it to a placeholder variable (see *Placeholder Variables*) and flag it.
+- Set the unit's `required_version` to `>= 1.5` (take the highest applicable constraint, as for EXISTING-PLATFORM).
+- Completion report warns: "Resource `<address>` will be managed by the new config. Remove it from `<old-tf-path>` and from that configuration's state before running `terraform apply` to avoid dual-management."
+
+**Reference-only:**
+- Emit a `data "<resource_type>" "<label>" { ... }` block populated from the snapshot's natural key, with the data-source schema looked up via *Provider Schema Lookup* (e.g. `btp_subaccount` → `name` + `region`; `btp_subaccount_entitlement` → `subaccount_id` as a data-source reference + `service_name` + `plan_name`). Do **not** emit an `import` block.
+- Every generated resource that depends on this existing resource references `data.<type>.<label>.<attribute>` (e.g. `data.btp_subaccount.dev.id`) instead of a managed-resource attribute.
+- Emit a comment on the data block: `# references existing resource in <old-tf-path> — not managed by this configuration`.
+
+### Data source bridging
+
+- Populate the `data` block from the snapshot natural key; exact attribute names come from the schema lookup (same mechanism used for resources).
+- When a data source is used, add a comment block to that unit's `terraform.tfvars.example` noting that the referenced resource is managed externally and which of its attributes the config consumes.
+- If the referenced resource lives in a **separate Terraform root** from the consumer, follow the existing cross-stage handover pattern (see *Cross-stage dependency comments*): a `variables.tf` comment naming the external root and a `terraform.tfvars.example` entry — never `terraform_remote_state`.
+
+### No execution / no modification
+
+Run only `terraform init`, `terraform fmt --recursive`, and `terraform validate` on the generated `terraform/` directory. **Never** run `terraform plan`, `terraform apply`, or `terraform import`; never mutate BTP; never touch the user's existing Terraform or its state.
+
+### Report
+
+Per configuration unit, list resources by classification: NEW; EXISTING-PLATFORM (bound with import blocks, with unmatched/ambiguous/malformed noted); EXISTING-TF resolved as take-ownership (with the dual-management + state-collision warning) or reference-only (data source). Include the **needs-verification** list of `inferred`-confidence import IDs. Instruct the user to run `terraform plan` and resolve diffs before `apply`, and warn that generated HCL is expected to differ from adopted state where this skill transforms a value — most notably the `btp_subaccount` subdomain, to which the *Subdomain Uniqueness* rule appends a random UUID suffix an existing subaccount will not have; reconcile it (set the base to the existing subdomain, drop the suffix) before applying.
+
+---
+
 ## Workflow
 
 Read `specs/tasks.md` to get the dependency-ordered task list with file path annotations from `/sap-iac.design`.
 
 **Stage filter**: Ask the user: "Which stage(s) should be generated? (e.g. dev, test, prod — or 'all')" Only process tasks whose stage annotation matches the answer. Tasks outside the requested stages are skipped — they remain in `specs/tasks.md` as spec-only and are not generated.
 
+**Output isolation & brownfield mode**: After the stage-filter and provider-authentication prompts, and before writing any file, apply the *Output isolation* section (refuse to write into or over any recorded existing-Terraform directory) and the *Brownfield mode (conflict-aware)* section: if `specs/scenario.md` carries an `### Import identities` subsection (or `specs/terraform-snapshot.md` exists with identities), ask once whether to adopt/reference existing resources, classify each resource NEW / EXISTING-PLATFORM / EXISTING-TF, and for each EXISTING-TF resource type ask take-ownership vs reference-only.
+
 For each selected `btp_subaccount` task, read `usage` and `beta_enabled` from its Task metadata. Emit every value that is present and valid; do not infer defaults or substitute governance values. Legacy tasks may omit either value, in which case omit that Terraform attribute and note the task ID as using legacy classification metadata. Stop and report the task ID only when a present value is invalid. Tasks outside the selected stages are not checked for these attributes.
 
 For each task in dependency order:
-1. Generate the Terraform HCL resource(s) for that task
-2. Write to the file path annotated by `/sap-iac.design`
-3. Mark the task as complete in `specs/tasks.md` by changing its checkbox from `- [ ]` to `- [x]`
-4. Continue to the next task
+1. Classify the resource NEW / EXISTING-PLATFORM / EXISTING-TF (see *Brownfield mode*) when in conflict-aware mode
+2. Generate the Terraform HCL resource(s) for that task
+3. Write to the file path annotated by `/sap-iac.design`
+4. In conflict-aware mode, per classification emit the matching `import` block (EXISTING-PLATFORM / take-ownership) or `data` source (reference-only), and set the unit's `required_version` to `>= 1.5` when an `import` block is emitted
+5. Mark the task as complete in `specs/tasks.md` by changing its checkbox from `- [ ]` to `- [x]`
+6. Continue to the next task
 
 After all tasks are complete, for **each generated directory** (each independent Terraform root — e.g. `btp/`, `cf/`, `kyma/`, per-stage or directory-per-stage directories):
 1. Run `terraform init` on the directory
