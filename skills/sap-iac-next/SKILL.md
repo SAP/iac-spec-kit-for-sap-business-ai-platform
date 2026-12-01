@@ -1,15 +1,15 @@
 ---
 name: sap-iac-next
-description: Inspects local project state and recommends the next command in the BTP IaC greenfield flow.
+description: Inspects local project state and recommends the next command in the SAP IaC greenfield flow.
 license: Apache-2.0
 metadata:
   author: SAP
   version: "1.1"
 ---
 
-# BTP IaC — Next
+# SAP IaC — Next
 
-Inspects the local project state and recommends the next command in the BTP IaC greenfield flow. Does not invoke any BTP CLI command or BTP MCP tool — all decisions are based solely on local file existence.
+Inspects the local project state and recommends the next command in the SAP IaC greenfield flow. Does not invoke any BTP CLI command or BTP MCP tool — all decisions are based solely on local file existence.
 
 ## Platform Name Normalization
 
@@ -77,7 +77,7 @@ Apply the following decision table (first matching rule wins):
 Print a state summary followed by the recommendation:
 
 ```
-BTP IaC — Project State
+SAP IaC — Project State
 ───────────────────────
 ✓ memory/governance.md
 ✓ specs/scenario.md

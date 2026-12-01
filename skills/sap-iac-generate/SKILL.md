@@ -7,7 +7,7 @@ metadata:
   version: "1.7"
 ---
 
-# BTP IaC — Generate
+# SAP IaC — Generate
 
 Generates the complete, validated Terraform HCL by executing each task in dependency order and writing resources to the directory and file paths defined by `/sap-iac.design`.
 

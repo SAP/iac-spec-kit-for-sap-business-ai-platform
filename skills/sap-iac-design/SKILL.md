@@ -7,7 +7,7 @@ metadata:
   version: "1.5"
 ---
 
-# BTP IaC — Design
+# SAP IaC — Design
 
 Guides the user through the Terraform **state-chunking architecture** (see below), persists the approved decision to `specs/state-architecture.md`, then translates the task list into a concrete Terraform folder structure — annotating each task in `specs/tasks.md` with the directory and file path it will be written to, preserving each task's metadata unchanged.
 
