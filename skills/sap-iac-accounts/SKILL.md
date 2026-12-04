@@ -7,7 +7,7 @@ metadata:
   version: "1.2"
 ---
 
-# BTP IaC — Accounts
+# SAP IaC — Accounts
 
 Defines the BTP account topology — subaccounts, regions, and directory groupings.
 

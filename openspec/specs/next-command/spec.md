@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the behaviour of `/sap-iac.next`: inspecting local project state to recommend the next command in the greenfield BTP IaC flow, both as a standalone slash command and as a footer reference from greenfield-flow skills.
+Defines the behaviour of `/sap-iac.next`: inspecting local project state to recommend the next command in the greenfield SAP IaC flow, both as a standalone slash command and as a footer reference from greenfield-flow skills.
 
 ## Requirements
 

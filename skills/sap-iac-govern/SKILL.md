@@ -7,7 +7,7 @@ metadata:
   version: "1.3"
 ---
 
-# BTP IaC — Govern
+# SAP IaC — Govern
 
 Establishes governance guardrails for the project. Reads the optional global-account subdomain from `memory/global-account.md` and records approved regions and infrastructure-provider preference, naming conventions, permitted runtime environments, service plans, approved deprecated service/plan combinations, security requirements, cost controls, and optional governance baseline document references into `memory/governance.md`. All subsequent commands validate their outputs against this file and hard-block on violations, except that an infrastructure-provider mismatch is advisory.
 

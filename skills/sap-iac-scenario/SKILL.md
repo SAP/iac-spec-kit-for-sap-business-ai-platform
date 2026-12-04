@@ -7,7 +7,7 @@ metadata:
   version: "1.0"
 ---
 
-# BTP IaC — Scenario
+# SAP IaC — Scenario
 
 <!-- INPUT: what the user provides as the starting description -->
 Takes a plain-language description of the setup to be deployed and translates it into a structured set of BTP infrastructure requirements.

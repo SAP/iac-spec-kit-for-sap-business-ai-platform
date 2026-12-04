@@ -33,7 +33,7 @@ Whenever you lose track of where you are in the flow — after a break, when pic
 For a project that has completed through `accounts` but not `services`, `next` prints:
 
 ```
-BTP IaC — Project State
+SAP IaC — Project State
 ───────────────────────
 ✓ memory/governance.md
 ✓ specs/scenario.md

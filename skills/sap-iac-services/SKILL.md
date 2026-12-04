@@ -7,7 +7,7 @@ metadata:
   version: "1.0"
 ---
 
-# BTP IaC — Services
+# SAP IaC — Services
 
 Resolves the infrastructure requirements from `specs/scenario.md` into a dependency-ordered list of BTP entitlements, subscriptions, and service instances per subaccount.
 
