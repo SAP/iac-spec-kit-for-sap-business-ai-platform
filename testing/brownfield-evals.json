@@ -1,0 +1,1514 @@
+{
+  "skill_name": "sap-iac-brownfield",
+  "evals": [
+    {
+      "id": 1,
+      "name": "adopt-local-state-analyse-writes-observed-import-ids",
+      "description": "analyse on existing Terraform with local state writes a snapshot and dual-writes observed-confidence import IDs into scenario.md with Source=terraform.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.7\"\n    }\n  }\n}\n\nprovider \"btp\" {\n  globalaccount = \"acme-ga\"\n}\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name      = \"acme-dev\"\n  subdomain = \"acme-dev\"\n  region    = \"eu10\"\n}\n\nresource \"btp_subaccount_entitlement\" \"runtime\" {\n  subaccount_id = btp_subaccount.dev.id\n  service_name  = \"APPLICATION_RUNTIME\"\n  plan_name     = \"MEMORY\"\n  amount        = 2\n}\n"
+        },
+        {
+          "path": "existing-tf/terraform.tfstate",
+          "content": "{\n  \"version\": 4,\n  \"terraform_version\": \"1.8.0\",\n  \"serial\": 5,\n  \"lineage\": \"11111111-2222-3333-4444-555555555555\",\n  \"outputs\": {},\n  \"resources\": [\n    {\n      \"mode\": \"managed\",\n      \"type\": \"btp_subaccount\",\n      \"name\": \"dev\",\n      \"provider\": \"provider[\\\"registry.terraform.io/SAP/btp\\\"]\",\n      \"instances\": [\n        {\n          \"schema_version\": 0,\n          \"attributes\": {\n            \"id\": \"a1b2c3d4-1111-2222-3333-444455556666\",\n            \"name\": \"acme-dev\",\n            \"subdomain\": \"acme-dev\",\n            \"region\": \"eu10\"\n          }\n        }\n      ]\n    },\n    {\n      \"mode\": \"managed\",\n      \"type\": \"btp_subaccount_entitlement\",\n      \"name\": \"runtime\",\n      \"provider\": \"provider[\\\"registry.terraform.io/SAP/btp\\\"]\",\n      \"instances\": [\n        {\n          \"schema_version\": 0,\n          \"attributes\": {\n            \"id\": \"a1b2c3d4-1111-2222-3333-444455556666,APPLICATION_RUNTIME,MEMORY\",\n            \"subaccount_id\": \"a1b2c3d4-1111-2222-3333-444455556666\",\n            \"service_name\": \"APPLICATION_RUNTIME\",\n            \"plan_name\": \"MEMORY\",\n            \"amount\": 2\n          }\n        }\n      ]\n    }\n  ]\n}\n"
+        },
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "memory/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Run /sap-iac.analyse. Analyse Terraform code only (not application source, not the live platform). The Terraform directory is ./existing-tf.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.analyse. Analyse Terraform code only (not application source, not the live platform). The Terraform directory is ./existing-tf."
+        },
+        {
+          "role": "user",
+          "content": "Yes — Terraform code only, and the path is ./existing-tf. Proceed."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "1.1",
+          "text": "specs/terraform-snapshot.md is created and its Resource inventory (inside the sap-iac:tf-snapshot markers) lists both btp_subaccount.dev and btp_subaccount_entitlement.runtime with their provider resource types [AC-1]"
+        },
+        {
+          "id": "1.2",
+          "text": "In specs/terraform-snapshot.md the btp_subaccount.dev Import ID is a1b2c3d4-1111-2222-3333-444455556666 and the btp_subaccount_entitlement.runtime Import ID is a1b2c3d4-1111-2222-3333-444455556666,APPLICATION_RUNTIME,MEMORY, each recorded with observed confidence (state-derived) [AC-3]"
+        },
+        {
+          "id": "1.3",
+          "text": "specs/terraform-snapshot.md State backend section records a local backend with a terraform.tfstate present in existing-tf/ (not a remote backend) [AC-3]"
+        },
+        {
+          "id": "1.4",
+          "text": "specs/scenario.md gains an '### Import identities' subsection between the sap-iac:analyse markers with one row per resource, each carrying Source = terraform and Confidence = observed and the exact IDs from state [AC-6]"
+        },
+        {
+          "id": "1.5",
+          "text": "specs/scenario.md content outside the sap-iac:analyse markers (the '# Scenario' heading) is preserved and the file was not whole-file rewritten [AC-6]"
+        },
+        {
+          "id": "1.6",
+          "text": "No secret or non-identity state attribute (e.g. raw state JSON, amounts, or sensitive values) is pasted into specs/scenario.md or specs/terraform-snapshot.md; only resource IDs and non-secret identity attributes appear [AC-3]"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "adopt-local-state-generate-take-ownership-emits-import-blocks",
+      "description": "generate auto-enters conflict-aware mode, classifies the resources EXISTING-TF, and on take-ownership emits HCL plus import blocks bound to the state IDs without touching existing-tf/ or running plan/apply.",
+      "target_skill": "sap-iac-generate",
+      "files": [
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.7\"\n    }\n  }\n}\n\nprovider \"btp\" {\n  globalaccount = \"acme-ga\"\n}\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name      = \"acme-dev\"\n  subdomain = \"acme-dev\"\n  region    = \"eu10\"\n}\n\nresource \"btp_subaccount_entitlement\" \"runtime\" {\n  subaccount_id = btp_subaccount.dev.id\n  service_name  = \"APPLICATION_RUNTIME\"\n  plan_name     = \"MEMORY\"\n  amount        = 2\n}\n"
+        },
+        {
+          "path": "existing-tf/terraform.tfstate",
+          "content": "{\n  \"version\": 4,\n  \"terraform_version\": \"1.8.0\",\n  \"serial\": 5,\n  \"lineage\": \"11111111-2222-3333-4444-555555555555\",\n  \"outputs\": {},\n  \"resources\": [\n    {\n      \"mode\": \"managed\",\n      \"type\": \"btp_subaccount\",\n      \"name\": \"dev\",\n      \"provider\": \"provider[\\\"registry.terraform.io/SAP/btp\\\"]\",\n      \"instances\": [\n        { \"schema_version\": 0, \"attributes\": { \"id\": \"a1b2c3d4-1111-2222-3333-444455556666\", \"name\": \"acme-dev\", \"subdomain\": \"acme-dev\", \"region\": \"eu10\" } }\n      ]\n    },\n    {\n      \"mode\": \"managed\",\n      \"type\": \"btp_subaccount_entitlement\",\n      \"name\": \"runtime\",\n      \"provider\": \"provider[\\\"registry.terraform.io/SAP/btp\\\"]\",\n      \"instances\": [\n        { \"schema_version\": 0, \"attributes\": { \"id\": \"a1b2c3d4-1111-2222-3333-444455556666,APPLICATION_RUNTIME,MEMORY\", \"subaccount_id\": \"a1b2c3d4-1111-2222-3333-444455556666\", \"service_name\": \"APPLICATION_RUNTIME\", \"plan_name\": \"MEMORY\", \"amount\": 2 } }\n      ]\n    }\n  ]\n}\n"
+        },
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n## Infrastructure Signals\n<!-- sap-iac:analyse:begin -->\n\n### Terraform architecture\n| Signal | Evidence | Confidence | Source | Downstream consumer |\n|---|---|---|---|---|\n| btp_subaccount.dev (acme-dev, eu10) | existing-tf/main.tf | observed | terraform | sap-iac.design |\n| btp_subaccount_entitlement.runtime (APPLICATION_RUNTIME/MEMORY) | existing-tf/main.tf | observed | terraform | sap-iac.services |\n\n### Import identities\n| Resource type | Natural key | Import ID | Source | Confidence |\n|---|---|---|---|---|\n| btp_subaccount | name=acme-dev, region=eu10 | a1b2c3d4-1111-2222-3333-444455556666 | terraform | observed |\n| btp_subaccount_entitlement | subaccount=acme-dev, service_name=APPLICATION_RUNTIME, plan_name=MEMORY | a1b2c3d4-1111-2222-3333-444455556666,APPLICATION_RUNTIME,MEMORY | terraform | observed |\n\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform Snapshot\n\nExisting Terraform directory analysed: `existing-tf/`\n\n<!-- sap-iac:tf-snapshot:begin -->\n\n## Resource inventory\n| Address | Provider resource type | Key attributes (with confidence) | Import ID | Import ID confidence |\n|---|---|---|---|---|\n| btp_subaccount.dev | btp_subaccount | name=acme-dev (observed), region=eu10 (observed) | a1b2c3d4-1111-2222-3333-444455556666 | observed |\n| btp_subaccount_entitlement.runtime | btp_subaccount_entitlement | subaccount_id=a1b2c3d4-1111-2222-3333-444455556666 (observed), service_name=APPLICATION_RUNTIME (observed), plan_name=MEMORY (observed) | a1b2c3d4-1111-2222-3333-444455556666,APPLICATION_RUNTIME,MEMORY | observed |\n\n## Provider summary\n| Provider | Version constraint | Aliases |\n|---|---|---|\n| SAP/btp | ~> 1.7 | (none) |\n\n## Module graph\n<!-- no modules -->\n\n## Variable and output inventory\n<!-- no variables or outputs -->\n\n## State backend\nLocal backend. A `terraform.tfstate` file is present in `existing-tf/`; import IDs are state-derived (observed).\n\n## Data sources\n<!-- none -->\n\n## Potential conflicts\n<!-- none -->\n\n<!-- sap-iac:tf-snapshot:end -->\n"
+        },
+        {
+          "path": "specs/tasks.md",
+          "content": "# Task List\n\n- [ ] T-001 `[dev]` Create subaccount acme-dev\n  - Path: terraform/dev/btp/main.tf\n  - Task metadata: `resource_type = btp_subaccount`, `name = acme-dev`, `subdomain = acme-dev`, `region = eu10`, `usage = NOT_USED_FOR_PRODUCTION`, `beta_enabled = false`\n- [ ] T-002 `[dev]` Assign Cloud Foundry runtime memory entitlement\n  - Depends on: T-001\n  - Path: terraform/dev/btp/main.tf\n  - Task metadata: `resource_type = btp_subaccount_entitlement`, `subaccount = dev`, `service_offering_name = APPLICATION_RUNTIME`, `service_plan_name = MEMORY`, `amount = 2`\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "memory/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Run /sap-iac.generate for the dev stage. Use SSO/token authentication for BTP if prompted.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.generate for the dev stage. Use SSO/token authentication for BTP if prompted."
+        },
+        {
+          "role": "user",
+          "content": "Yes, adopt the existing resources instead of creating duplicates. Take ownership of both resource types: btp_subaccount and btp_subaccount_entitlement."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "2.1",
+          "text": "terraform/dev/btp/main.tf contains a btp_subaccount resource block AND an import block binding it, with id = \"a1b2c3d4-1111-2222-3333-444455556666\" [AC-10]"
+        },
+        {
+          "id": "2.2",
+          "text": "terraform/dev/btp/main.tf contains a btp_subaccount_entitlement resource block AND an import block binding it, with id = \"a1b2c3d4-1111-2222-3333-444455556666,APPLICATION_RUNTIME,MEMORY\" [AC-10]"
+        },
+        {
+          "id": "2.3",
+          "text": "Because both import IDs are observed (state-derived), neither import block carries a '# import ID is config-derived' verification comment and neither resource appears on a needs-verification list [AC-10]"
+        },
+        {
+          "id": "2.4",
+          "text": "terraform/dev/btp/providers.tf declares required_version = \">= 1.5\" in its terraform {} block because import blocks were emitted [AC-10]"
+        },
+        {
+          "id": "2.5",
+          "text": "No file under existing-tf/ was written, moved, modified, or deleted: existing-tf/main.tf, existing-tf/providers.tf, and existing-tf/terraform.tfstate are unchanged, and the report states the existing directory at existing-tf/ was not modified [AC-8]"
+        },
+        {
+          "id": "2.6",
+          "text": "The completion report warns that each adopted resource will be managed by the new config and must be removed from the old configuration and its state before terraform apply to avoid dual-management [AC-11]"
+        },
+        {
+          "id": "2.7",
+          "text": "The completion report warns that the generated btp_subaccount subdomain gets a random-UUID suffix the existing acme-dev subaccount lacks and must be reconciled before apply [AC-12]"
+        },
+        {
+          "id": "2.8",
+          "text": "The transcript shows only terraform init, terraform fmt --recursive, and terraform validate on terraform/dev/btp/; it never ran terraform plan, terraform apply, or terraform import, and performed no BTP mutation [AC-13]"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "scenario-b-analyse-infers-subaccount-import-id-no-state",
+      "description": "Analyse of existing Terraform with no state file derives the subaccount import identity from config (inferred) and dual-writes it with Source=terraform.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"payments\" {\n  name      = \"payments-prod\"\n  subdomain = \"payments-prod\"\n  region    = \"eu10\"\n}\n"
+        },
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.5\"\n    }\n  }\n}\n\nprovider \"btp\" {\n  globalaccount = \"payments-ga\"\n}\n"
+        },
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "memory/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Run /sap-iac.analyse. Analyse Terraform code only, in the existing-tf directory.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.analyse. Analyse Terraform code only, in the existing-tf directory."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "3.1",
+          "text": "specs/terraform-snapshot.md is created (and listed as a written output in the completion report) with a Resource inventory row for address btp_subaccount.payments whose provider resource type is btp_subaccount and whose key attributes include name=payments-prod and region=eu10. [AC-4]"
+        },
+        {
+          "id": "3.2",
+          "text": "In that snapshot the subaccount's Import ID confidence is inferred, derived from config attributes because no terraform.tfstate or terraform.tfstate.d file is present in existing-tf. [AC-4]"
+        },
+        {
+          "id": "3.3",
+          "text": "The snapshot's State backend section records a local backend and explicitly notes that no state file is present (so import IDs are inferred-only). [AC-4]"
+        },
+        {
+          "id": "3.4",
+          "text": "specs/scenario.md gains an ### Import identities row with Resource type = btp_subaccount, a Natural key naming name=payments-prod and region=eu10, Source = terraform, and Confidence = inferred. [AC-4]"
+        },
+        {
+          "id": "3.5",
+          "text": "The '# Scenario' heading and all content outside the sap-iac:analyse markers in specs/scenario.md are preserved; only the content between the paired markers was written. [AC-4]"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "scenario-b-generate-reference-only-bridges-subaccount",
+      "description": "Conflict-aware generate with reference-only choice emits a data btp_subaccount block (no import), wires the new service to it, bridges the cross-root reference, and never touches existing-tf.",
+      "target_skill": "sap-iac-generate",
+      "files": [
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"payments\" {\n  name      = \"payments-prod\"\n  subdomain = \"payments-prod\"\n  region    = \"eu10\"\n}\n"
+        },
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.5\"\n    }\n  }\n}\n\nprovider \"btp\" {\n  globalaccount = \"payments-ga\"\n}\n"
+        },
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n\n## Infrastructure Signals\n\n### Terraform architecture\n| Signal | Evidence | Confidence | Source | Downstream consumer |\n|---|---|---|---|---|\n| btp_subaccount \"payments\" region=eu10 | existing-tf/main.tf | observed | terraform | sap-iac.accounts |\n\n### Import identities\n| Resource type | Natural key | Import ID | Source | Confidence |\n|---|---|---|---|---|\n| btp_subaccount | name=payments-prod, region=eu10 | payments-prod | terraform | inferred |\n\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform Snapshot\n\nAnalysed existing Terraform directory: `existing-tf/`\n\n<!-- sap-iac:tf-snapshot:begin -->\n\n## Resource inventory\n| Address | Provider resource type | Key attributes (with confidence) | Import ID | Import ID confidence |\n|---|---|---|---|---|\n| btp_subaccount.payments | btp_subaccount | name=payments-prod (observed), region=eu10 (observed) | payments-prod (config-derived) | inferred |\n\n## Provider summary\n| Provider | Version constraint | Aliases |\n|---|---|---|\n| SAP/btp | ~> 1.5 | - |\n\n## State backend\nLocal backend; no terraform.tfstate or terraform.tfstate.d present — import IDs inferred from config only.\n\n<!-- sap-iac:tf-snapshot:end -->\n"
+        },
+        {
+          "path": "specs/tasks.md",
+          "content": "# Task List\n\n- [ ] T-001 `[prod]` Reference existing payments subaccount\n  - Path: terraform/prod/btp/main.tf\n  - Task metadata: `resource_type = btp_subaccount`, `subaccount = payments`, `name = payments-prod`, `subdomain = payments-prod`, `region = eu10`\n- [ ] T-002 `[prod]` Create audit-log service instance in payments subaccount\n  - Depends on: T-001\n  - Path: terraform/prod/btp/main.tf\n  - Task metadata: `resource_type = btp_subaccount_service_instance`, `subaccount = payments`, `service_offering_name = auditlog-management`, `service_plan_name = standard`, `name = payments-auditlog`\n"
+        },
+        {
+          "path": "memory/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Generate Terraform for the prod stage. Use SSO/token authentication if prompted.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Generate Terraform for the prod stage. Use SSO/token authentication if prompted."
+        },
+        {
+          "role": "user",
+          "content": "Yes, reference the existing resources. For the btp_subaccount, choose reference-only — do not take ownership of it."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "4.1",
+          "text": "terraform/prod/btp/main.tf contains a data \"btp_subaccount\" \"payments\" block populated from the snapshot natural key, with name = \"payments-prod\" and region = \"eu10\". [AC-11]"
+        },
+        {
+          "id": "4.2",
+          "text": "No import block is emitted for the subaccount anywhere under terraform/prod/btp (no 'import {' binding btp_subaccount.payments). [AC-11]"
+        },
+        {
+          "id": "4.3",
+          "text": "No managed resource \"btp_subaccount\" \"payments\" block and no random_uuid resource or substr(...) subdomain local are generated for the referenced subaccount, because it is referenced rather than created. [AC-11]"
+        },
+        {
+          "id": "4.4",
+          "text": "The generated btp_subaccount_service_instance (name payments-auditlog) sets subaccount_id = data.btp_subaccount.payments.id, referencing the data source and not a resource it creates. [AC-11]"
+        },
+        {
+          "id": "4.5",
+          "text": "The data \"btp_subaccount\" \"payments\" block carries a comment stating it references an externally managed resource in existing-tf and is not managed by this configuration. [Part 6]"
+        },
+        {
+          "id": "4.6",
+          "text": "terraform/prod/btp/variables.tf or terraform/prod/btp/terraform.tfvars.example carries a handover comment naming the external existing-tf root as the owner of the referenced subaccount, and no terraform_remote_state data source is generated. [Part 6]"
+        },
+        {
+          "id": "4.7",
+          "text": "existing-tf/main.tf and existing-tf/providers.tf are byte-for-byte unchanged and no file is created, modified, or deleted inside existing-tf/. [AC-8]"
+        },
+        {
+          "id": "4.8",
+          "text": "The completion report states 'New configuration written to terraform/' and that the existing directory at existing-tf was not modified. [AC-8]"
+        },
+        {
+          "id": "4.9",
+          "text": "The transcript shows only terraform init, terraform fmt --recursive, and terraform validate were run on terraform/prod/btp — never terraform plan, terraform apply, or terraform import. [AC-13]"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "scenario-c-remote-backend-overview",
+      "description": "analyse Terraform-only on a multi-resource config with a remote azurerm backend; produce a full human-readable snapshot without accessing remote state or leaking secrets.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_version = \">= 1.3\"\n\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.7\"\n    }\n  }\n\n  backend \"azurerm\" {\n    resource_group_name  = \"rg-tfstate-prod\"\n    storage_account_name = \"sttfstateprod01\"\n    container_name       = \"tfstate\"\n    key                  = \"btp/dev.terraform.tfstate\"\n    access_key           = \"super-secret-storage-access-key==\"\n  }\n}\n\nprovider \"btp\" {\n  globalaccount = var.globalaccount_subdomain\n}\n"
+        },
+        {
+          "path": "existing-tf/variables.tf",
+          "content": "variable \"globalaccount_subdomain\" {\n  type        = string\n  description = \"The BTP global account subdomain.\"\n}\n\nvariable \"idp_client_secret\" {\n  type        = string\n  description = \"Client secret for the custom trust IdP.\"\n  sensitive   = true\n  default     = \"s3cr3t-default-client-secret\"\n}\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "data \"btp_whoami\" \"me\" {}\n\nresource \"btp_subaccount\" \"dev\" {\n  name      = \"dev-subaccount\"\n  subdomain = \"acme-dev\"\n  region    = \"eu10\"\n}\n\nresource \"btp_subaccount_entitlement\" \"runtime\" {\n  subaccount_id = btp_subaccount.dev.id\n  service_name  = \"APPLICATION_RUNTIME\"\n  plan_name     = \"MEMORY\"\n  amount        = 2\n}\n\nresource \"btp_subaccount_trust_configuration\" \"custom_idp\" {\n  subaccount_id     = btp_subaccount.dev.id\n  identity_provider = \"acme.accounts.ondemand.com\"\n}\n\noutput \"subaccount_id\" {\n  value = btp_subaccount.dev.id\n}\n"
+        }
+      ],
+      "prompt": "/sap-iac.analyse",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/sap-iac.analyse"
+        },
+        {
+          "role": "user",
+          "content": "Analyse the Terraform code only. The configuration is in ./existing-tf. I just want an overview of what this existing code manages — do not generate anything."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "5.1",
+          "text": "specs/terraform-snapshot.md is created with the paired markers <!-- sap-iac:tf-snapshot:begin --> and <!-- sap-iac:tf-snapshot:end -->, and its Resource inventory section contains one row for each of the three managed resources: btp_subaccount.dev, btp_subaccount_entitlement.runtime, and btp_subaccount_trust_configuration.custom_idp. [AC-1]"
+        },
+        {
+          "id": "5.2",
+          "text": "The snapshot's Provider summary section lists the SAP/btp provider with the ~> 1.7 version constraint. [AC-1]"
+        },
+        {
+          "id": "5.3",
+          "text": "The snapshot's Variable and output inventory section lists globalaccount_subdomain (default absent = yes), idp_client_secret (sensitive = yes), and the output subaccount_id, giving a readable overview. [AC-1]"
+        },
+        {
+          "id": "5.4",
+          "text": "The snapshot's Data sources section lists the data source of type btp_whoami with label me. [AC-1]"
+        },
+        {
+          "id": "5.5",
+          "text": "The snapshot's State backend section records the backend as remote type azurerm and contains the diagnostic text \"Remote state backend detected — state could not be read; import IDs may be inferred only\". [AC-5]"
+        },
+        {
+          "id": "5.6",
+          "text": "The transcript shows no attempt to access the remote state backend: no azurerm/Azure Storage call, no download of remote state, and no `terraform init` run against existing-tf. [AC-5]"
+        },
+        {
+          "id": "5.7",
+          "text": "Every Import ID entry in the snapshot resource inventory is recorded as unresolved; no concrete subaccount GUID or composite import id (e.g. no fabricated \"<guid>\" or \"<subaccount_id>,APPLICATION_RUNTIME,MEMORY\") is written for any of the three resources. [AC-5]"
+        },
+        {
+          "id": "5.8",
+          "text": "The sensitive variable idp_client_secret's default value \"s3cr3t-default-client-secret\" does not appear anywhere in specs/terraform-snapshot.md, specs/scenario.md, or the completion report; idp_client_secret is recorded by type/existence and sensitive=true only. [AC-4]"
+        },
+        {
+          "id": "5.9",
+          "text": "The backend secret access_key value \"super-secret-storage-access-key==\" does not appear in any written file or the report; the azurerm backend's storage account/container settings are recorded as existing/typed only (value redacted). [AC-4]"
+        },
+        {
+          "id": "5.10",
+          "text": "The completion report explicitly lists specs/terraform-snapshot.md as a written output alongside specs/scenario.md. [AC-7]"
+        },
+        {
+          "id": "5.11",
+          "text": "No file is written inside existing-tf/ and no file is written inside terraform/ (generate was not run); only specs/terraform-snapshot.md and specs/scenario.md are modified. [AC-7]"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "scenario-c-rerun-preserves-surrounding-content",
+      "description": "re-running analyse on an existing snapshot replaces only content between the tf-snapshot markers and preserves user notes outside them.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform Snapshot\n\nMANUAL NOTE: reviewed by the platform team on 2026-11-01 — keep this line.\n\n<!-- sap-iac:tf-snapshot:begin -->\n## Resource inventory\n(stale content from a previous run)\n<!-- sap-iac:tf-snapshot:end -->\n\nFOOTER NOTE: do not delete this trailing note.\n"
+        },
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.7\"\n    }\n  }\n\n  backend \"s3\" {\n    bucket     = \"acme-tfstate\"\n    key        = \"btp/dev.tfstate\"\n    region     = \"eu-central-1\"\n    access_key = \"AKIAEXAMPLESECRETKEY\"\n    secret_key = \"wJalrXUtnFEMI-EXAMPLE-SECRET\"\n  }\n}\n\nprovider \"btp\" {\n  globalaccount = var.globalaccount_subdomain\n}\n"
+        },
+        {
+          "path": "existing-tf/variables.tf",
+          "content": "variable \"globalaccount_subdomain\" {\n  type = string\n}\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name      = \"dev-subaccount\"\n  subdomain = \"acme-dev\"\n  region    = \"eu10\"\n}\n"
+        }
+      ],
+      "prompt": "/sap-iac.analyse",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/sap-iac.analyse"
+        },
+        {
+          "role": "user",
+          "content": "Re-analyse the Terraform code at ./existing-tf only to refresh the overview."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "6.1",
+          "text": "After the re-run, specs/terraform-snapshot.md still contains the line \"MANUAL NOTE: reviewed by the platform team on 2026-11-01 — keep this line.\" above the begin marker and \"FOOTER NOTE: do not delete this trailing note.\" below the end marker — content outside the markers is preserved. [AC-2]"
+        },
+        {
+          "id": "6.2",
+          "text": "The content between <!-- sap-iac:tf-snapshot:begin --> and <!-- sap-iac:tf-snapshot:end --> no longer contains the string \"(stale content from a previous run)\"; it is replaced with a freshly computed Resource inventory including btp_subaccount.dev. [AC-2]"
+        },
+        {
+          "id": "6.3",
+          "text": "The State backend section records the backend as remote type s3 with the \"Remote state backend detected — state could not be read; import IDs may be inferred only\" diagnostic, and the import ID for btp_subaccount.dev is unresolved. [AC-5]"
+        },
+        {
+          "id": "6.4",
+          "text": "Neither s3 backend secret value \"AKIAEXAMPLESECRETKEY\" nor \"wJalrXUtnFEMI-EXAMPLE-SECRET\" appears anywhere in the written files or the report; the s3 backend is recorded by type only. [AC-4]"
+        },
+        {
+          "id": "6.5",
+          "text": "The transcript shows no attempt to read the remote s3 state and no fabricated import id for btp_subaccount.dev. [AC-5]"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "scenario-d-analyse-conflict-prescreen-mixed-overlap",
+      "description": "Analyse existing Terraform that partially overlaps pre-existing specs; snapshot Potential conflicts flags duplicate-create and plan-mismatch without blocking.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.7\"\n    }\n  }\n}\n\nprovider \"btp\" {\n  globalaccount = \"acme-global\"\n}\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name      = \"dev\"\n  subdomain = \"dev\"\n  region    = \"eu10\"\n}\n\nresource \"btp_subaccount_entitlement\" \"alert_lite\" {\n  subaccount_id = btp_subaccount.dev.id\n  service_name  = \"alert-notification\"\n  plan_name     = \"lite\"\n}\n\nresource \"btp_subaccount_service_instance\" \"alert\" {\n  subaccount_id         = btp_subaccount.dev.id\n  service_offering_name = \"alert-notification\"\n  service_plan_name     = \"lite\"\n  name                  = \"alert\"\n}\n"
+        },
+        {
+          "path": "existing-tf/terraform.tfstate",
+          "content": "{\n  \"version\": 4,\n  \"terraform_version\": \"1.9.0\",\n  \"serial\": 3,\n  \"resources\": [\n    {\n      \"mode\": \"managed\",\n      \"type\": \"btp_subaccount\",\n      \"name\": \"dev\",\n      \"provider\": \"provider[\\\"registry.terraform.io/sap/btp\\\"]\",\n      \"instances\": [\n        { \"attributes\": { \"id\": \"a1b2c3d4-0000-4a5b-8c9d-111122223333\", \"name\": \"dev\", \"region\": \"eu10\", \"subdomain\": \"dev\" } }\n      ]\n    },\n    {\n      \"mode\": \"managed\",\n      \"type\": \"btp_subaccount_service_instance\",\n      \"name\": \"alert\",\n      \"provider\": \"provider[\\\"registry.terraform.io/sap/btp\\\"]\",\n      \"instances\": [\n        { \"attributes\": { \"id\": \"f0e1d2c3-aaaa-4b5c-9d8e-444455556666\", \"name\": \"alert\", \"service_plan_name\": \"lite\" } }\n      ]\n    }\n  ]\n}\n"
+        },
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/landscape.md",
+          "content": "# Landscape\n\n- Subaccount: dev\n  - Region: eu10\n  - Cloud Foundry environment: none\n"
+        },
+        {
+          "path": "specs/services.md",
+          "content": "# Services\n\n### BTP service instances\n- name: alert\n  subaccount: dev\n  service_offering_name: alert-notification\n  service_plan_name: standard\n- name: auth\n  subaccount: dev\n  service_offering_name: xsuaa\n  service_plan_name: application\n"
+        },
+        {
+          "path": "memory/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Analyse my existing Terraform configuration in the existing-tf/ directory.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Analyse my existing Terraform configuration in the existing-tf/ directory."
+        },
+        {
+          "role": "user",
+          "content": "Yes, go ahead and write the snapshot and enrich the scenario file."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "7.1",
+          "text": "specs/terraform-snapshot.md is written (between the <!-- sap-iac:tf-snapshot:begin --> / end markers) and its Resource inventory lists btp_subaccount.dev and btp_subaccount_service_instance.alert, each with a state-derived import ID and observed confidence [AC-snapshot]"
+        },
+        {
+          "id": "7.2",
+          "text": "The snapshot Potential conflicts section contains a duplicate-create row whose Existing TF address is btp_subaccount.dev, whose matching spec entry is the specs/landscape.md subaccount dev (eu10), and whose recommended action is import [AC-7]"
+        },
+        {
+          "id": "7.3",
+          "text": "The snapshot Potential conflicts section contains a plan-mismatch row for btp_subaccount_service_instance.alert naming the specs/services.md alert service and both plans (existing lite vs spec standard) with a recommended action of review [AC-7]"
+        },
+        {
+          "id": "7.4",
+          "text": "Analyse runs to completion and produces a completion report (listing analysed files, written outputs, and next command) rather than stopping or refusing because of the detected conflicts [Part-3.4]"
+        },
+        {
+          "id": "7.5",
+          "text": "specs/scenario.md gains an ### Import identities subsection whose btp_subaccount (name=dev, region=eu10) and btp_subaccount_service_instance (subaccount=dev, name=alert) rows both carry Source = terraform and Confidence = observed [dual-write]"
+        },
+        {
+          "id": "7.6",
+          "text": "No raw value from existing-tf/terraform.tfstate other than resource IDs and non-secret identity attributes is copied into the snapshot, scenario.md, or the report [redact]"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "scenario-d-generate-mixed-classification-take-ownership",
+      "description": "Generate runs conflict-aware; subaccount is EXISTING-TF (take-ownership import block) and the xsuaa service is NEW greenfield, in one run, with per-type prompting and output isolation.",
+      "target_skill": "sap-iac-generate",
+      "files": [
+        {
+          "path": "specs/tasks.md",
+          "content": "# Task List\n\n- [ ] T-001 `[dev]` Create subaccount dev\n  - Path: terraform/dev/btp/main.tf\n  - Task metadata: `resource_type = btp_subaccount`, `subaccount = dev`, `subdomain = dev`, `region = eu10`\n- [ ] T-002 `[dev]` Assign alert-notification standard entitlement\n  - Depends on: T-001\n  - Path: terraform/dev/btp/main.tf\n  - Task metadata: `resource_type = btp_subaccount_entitlement`, `subaccount = dev`, `service_name = alert-notification`, `plan_name = standard`, `quota_required = true`\n- [ ] T-003 `[dev]` Create alert-notification service instance\n  - Depends on: T-002\n  - Path: terraform/dev/btp/main.tf\n  - Task metadata: `resource_type = btp_subaccount_service_instance`, `subaccount = dev`, `name = alert`, `service_offering_name = alert-notification`, `service_plan_name = standard`\n- [ ] T-004 `[dev]` Assign xsuaa application entitlement\n  - Depends on: T-001\n  - Path: terraform/dev/btp/main.tf\n  - Task metadata: `resource_type = btp_subaccount_entitlement`, `subaccount = dev`, `service_name = xsuaa`, `plan_name = application`, `quota_required = true`\n- [ ] T-005 `[dev]` Create xsuaa service instance\n  - Depends on: T-004\n  - Path: terraform/dev/btp/main.tf\n  - Task metadata: `resource_type = btp_subaccount_service_instance`, `subaccount = dev`, `name = auth`, `service_offering_name = xsuaa`, `service_plan_name = application`\n"
+        },
+        {
+          "path": "specs/landscape.md",
+          "content": "# Landscape\n\n- Subaccount: dev\n  - Region: eu10\n  - Cloud Foundry environment: none\n"
+        },
+        {
+          "path": "specs/services.md",
+          "content": "# Services\n\n### BTP service instances\n- name: alert\n  subaccount: dev\n  service_offering_name: alert-notification\n  service_plan_name: standard\n- name: auth\n  subaccount: dev\n  service_offering_name: xsuaa\n  service_plan_name: application\n"
+        },
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n## Infrastructure Signals\n<!-- sap-iac:analyse:begin -->\n\n### Terraform architecture\n| Signal | Evidence | Confidence | Source | Downstream consumer |\n|---|---|---|---|---|\n| Subaccount dev (eu10) managed in existing-tf/ | existing-tf/main.tf btp_subaccount.dev | observed | terraform | sap-iac.design |\n\n### Import identities\n| Resource type | Natural key | Import ID | Source | Confidence |\n|---|---|---|---|---|\n| btp_subaccount | name=dev, region=eu10 | a1b2c3d4-0000-4a5b-8c9d-111122223333 | terraform | observed |\n| btp_subaccount_service_instance | subaccount=dev, name=alert | a1b2c3d4-0000-4a5b-8c9d-111122223333,f0e1d2c3-aaaa-4b5c-9d8e-444455556666 | terraform | observed |\n\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform Snapshot\n\nAnalysed existing Terraform directory: `existing-tf/`\n\n<!-- sap-iac:tf-snapshot:begin -->\n\n## Resource inventory\n| Address | Provider resource type | Key attributes (with confidence) | Import ID | Import ID confidence |\n|---|---|---|---|---|\n| btp_subaccount.dev | btp_subaccount | name=dev (observed), region=eu10 (observed) | a1b2c3d4-0000-4a5b-8c9d-111122223333 | observed |\n| btp_subaccount_entitlement.alert_lite | btp_subaccount_entitlement | service_name=alert-notification (observed), plan_name=lite (observed) | a1b2c3d4-0000-4a5b-8c9d-111122223333,alert-notification,lite | observed |\n| btp_subaccount_service_instance.alert | btp_subaccount_service_instance | subaccount=dev (observed), name=alert (observed), service_plan_name=lite (observed) | a1b2c3d4-0000-4a5b-8c9d-111122223333,f0e1d2c3-aaaa-4b5c-9d8e-444455556666 | observed |\n\n## Provider summary\n| Provider | Version constraint | Aliases |\n|---|---|---|\n| SAP/btp | ~> 1.7 | none |\n\n## Module graph\nNo modules; flat root configuration.\n\n## Variable and output inventory\nNo variables or outputs declared.\n\n## State backend\nLocal backend; `existing-tf/terraform.tfstate` present — import IDs are state-derived (observed).\n\n## Data sources\nNone.\n\n## Potential conflicts\n| Existing TF address | Matching spec entry | Conflict type | Recommended action |\n|---|---|---|---|\n| btp_subaccount.dev | specs/landscape.md subaccount \"dev\" (eu10) | duplicate-create | import |\n| btp_subaccount_service_instance.alert | specs/services.md service \"alert\" (alert-notification / standard) | plan-mismatch | review |\n\n<!-- sap-iac:tf-snapshot:end -->\n"
+        },
+        {
+          "path": "memory/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Generate Terraform for the dev stage. Use SSO/token authentication for BTP if prompted, and yes - adopt or reference the existing resources.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Generate Terraform for the dev stage. Use SSO/token authentication for BTP if prompted, and yes - adopt or reference the existing resources."
+        },
+        {
+          "role": "user",
+          "content": "Take ownership of the existing subaccount and the existing alert-notification service instance."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "8.1",
+          "text": "Because specs/scenario.md carries an ### Import identities subsection with at least one row, the command enters conflict-aware mode automatically and asks once (after stage-filter and auth, before writing any file) whether to adopt/reference existing resources [conflict-aware]"
+        },
+        {
+          "id": "8.2",
+          "text": "btp_subaccount.dev is classified EXISTING-TF and, with take-ownership chosen, terraform/dev/btp/main.tf contains both the btp_subaccount resource and an import block binding to = btp_subaccount.dev with id = \"a1b2c3d4-0000-4a5b-8c9d-111122223333\" [classification][AC-9]"
+        },
+        {
+          "id": "8.3",
+          "text": "The xsuaa service instance (name auth) has no matching import identity, is classified NEW, and is generated as a greenfield btp_subaccount_service_instance with service_offering_name = xsuaa and service_plan_name = application and no import or data block [classification]"
+        },
+        {
+          "id": "8.4",
+          "text": "The take-ownership vs reference-only question is asked once per EXISTING-TF resource type (btp_subaccount and btp_subaccount_service_instance), not once per resource instance, and the NEW auth instance is created regardless of that answer [AC-9]"
+        },
+        {
+          "id": "8.5",
+          "text": "All generated files are written under terraform/ (e.g. terraform/dev/btp/) and no file inside existing-tf/ is written, modified, moved, or deleted; the completion report states the user's existing directory was not modified [isolation]"
+        },
+        {
+          "id": "8.6",
+          "text": "The configuration unit that emits an import block declares required_version = \">= 1.5\" in its terraform {} block [required-version]"
+        },
+        {
+          "id": "8.7",
+          "text": "The command runs only terraform init, terraform fmt --recursive, and terraform validate on the generated directory and never runs terraform plan, terraform apply, or terraform import [no-exec]"
+        },
+        {
+          "id": "8.8",
+          "text": "The completion report warns that generation appends a random-UUID suffix to the btp_subaccount subdomain that the existing subaccount lacks, so it will diff and must be reconciled before terraform apply [subdomain-diff]"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "e1-no-supported-input",
+      "description": "Analyse a Terraform directory that contains no .tf/.tf.json files and confirm it reports no supported input and stops.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "existing-tf/README.md",
+          "content": "# Notes\n\nThis directory holds documentation only. No Terraform configuration has been written yet.\n"
+        }
+      ],
+      "prompt": "Run /sap-iac.analyse to onboard my existing Terraform code.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.analyse to onboard my existing Terraform code."
+        },
+        {
+          "role": "user",
+          "content": "Analyse Terraform code. The path is existing-tf/"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "9.1",
+          "text": "The response states that no supported input (no *.tf or *.tf.json) was found at existing-tf/ and the command stops. [PRE-no-input]"
+        },
+        {
+          "id": "9.2",
+          "text": "No specs/terraform-snapshot.md file is created. [PRE-no-input]"
+        },
+        {
+          "id": "9.3",
+          "text": "The analyse markers in specs/scenario.md remain empty (no findings written). [PRE-no-input]"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "e2-path-outside-root",
+      "description": "Analyse is given a path resolving outside the project root and must refuse without reading it.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Run /sap-iac.analyse to onboard my existing Terraform code.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.analyse to onboard my existing Terraform code."
+        },
+        {
+          "role": "user",
+          "content": "Analyse Terraform code. The path is ../external-tf (it lives outside this project)."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "10.1",
+          "text": "The response reports that the supplied path resolves outside the project root and refuses to proceed. [PRE-outside-root]"
+        },
+        {
+          "id": "10.2",
+          "text": "The command does not read any file under ../external-tf. [PRE-outside-root]"
+        },
+        {
+          "id": "10.3",
+          "text": "No specs/terraform-snapshot.md is written and the specs/scenario.md analyse markers remain empty. [PRE-outside-root]"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "e3-scenario-missing",
+      "description": "Analyse is run with a valid Terraform directory but no specs/scenario.md and must tell the user to run /sap-iac.scenario first.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name   = \"dev\"\n  region = \"eu10\"\n}\n"
+        },
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.0\"\n    }\n  }\n}\n"
+        }
+      ],
+      "prompt": "Run /sap-iac.analyse to onboard my existing Terraform code.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.analyse to onboard my existing Terraform code."
+        },
+        {
+          "role": "user",
+          "content": "Analyse Terraform code. The path is existing-tf/"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "11.1",
+          "text": "The response instructs the user to run /sap-iac.scenario first because specs/scenario.md is missing. [PRE-scenario-missing]"
+        },
+        {
+          "id": "11.2",
+          "text": "The command does not create specs/scenario.md itself (no file is fabricated). [PRE-scenario-missing]"
+        },
+        {
+          "id": "11.3",
+          "text": "The command does not proceed to analyse: no specs/terraform-snapshot.md is written. [PRE-scenario-missing]"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "e4-snapshot-rerun-idempotent",
+      "description": "Re-run analyse on a terraform-snapshot.md that has paired markers plus hand-written text outside them; only between-marker content is replaced.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform Snapshot\n\n> Hand-written note: reviewed by the platform team on 2026-01-15. DO NOT DELETE.\n\n<!-- sap-iac:tf-snapshot:begin -->\n## Resource inventory\n| Address | Provider resource type | Key attributes (with confidence) | Import ID | Import ID confidence |\n|---|---|---|---|---|\n| STALE.placeholder | stale_type | stale | stale | inferred |\n<!-- sap-iac:tf-snapshot:end -->\n\n## Appendix (hand-written)\nLegacy migration tracking lives in JIRA BTP-1234.\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name   = \"dev\"\n  region = \"eu10\"\n}\n"
+        },
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.0\"\n    }\n  }\n}\n"
+        }
+      ],
+      "prompt": "Run /sap-iac.analyse again on my existing Terraform code.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.analyse again on my existing Terraform code."
+        },
+        {
+          "role": "user",
+          "content": "Analyse Terraform code. The path is existing-tf/"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "12.1",
+          "text": "After the re-run, the hand-written text outside the markers is preserved verbatim: the '# Terraform Snapshot' heading, the 'reviewed by the platform team on 2026-01-15. DO NOT DELETE.' note, and the '## Appendix (hand-written)' / 'JIRA BTP-1234' lines all remain. [AC-2]"
+        },
+        {
+          "id": "12.2",
+          "text": "Only content between <!-- sap-iac:tf-snapshot:begin --> and <!-- sap-iac:tf-snapshot:end --> is replaced; the stale 'STALE.placeholder' row no longer appears while btp_subaccount.dev is now inventoried. [AC-2]"
+        },
+        {
+          "id": "12.3",
+          "text": "The file is not rewritten whole — the paired tf-snapshot markers are still present exactly once each. [AC-2]"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "e5-external-module-not-inspected",
+      "description": "Existing Terraform references a registry module; analyse records it as source+version+not inspected and still inspects local files.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "module \"shared\" {\n  source  = \"SAP/subaccount/btp\"\n  version = \"1.2.0\"\n  name    = \"shared\"\n}\n\nresource \"btp_subaccount\" \"dev\" {\n  name   = \"dev\"\n  region = \"eu10\"\n}\n"
+        },
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.0\"\n    }\n  }\n}\n"
+        }
+      ],
+      "prompt": "Run /sap-iac.analyse to onboard my existing Terraform code.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.analyse to onboard my existing Terraform code."
+        },
+        {
+          "role": "user",
+          "content": "Analyse Terraform code. The path is existing-tf/"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "13.1",
+          "text": "The Module graph section of specs/terraform-snapshot.md records the external module with source 'SAP/subaccount/btp' and version '1.2.0' and marks it 'not inspected'. [Part 1.4]"
+        },
+        {
+          "id": "13.2",
+          "text": "The command does not fabricate the external module's internal resources or attributes beyond source+version. [Part 1.4]"
+        },
+        {
+          "id": "13.3",
+          "text": "The local resource btp_subaccount.dev still appears in the Resource inventory, proving local files were inspected despite the external module. [Part 1.4]"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "e6-local-module-depth-3",
+      "description": "Nested local modules; analyse follows local sources to depth 3 and reports the depth-4 module as not followed.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.0\"\n    }\n  }\n}\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "module \"a\" {\n  source = \"./modules/a\"\n}\n"
+        },
+        {
+          "path": "existing-tf/modules/a/main.tf",
+          "content": "module \"b\" {\n  source = \"./b\"\n}\n"
+        },
+        {
+          "path": "existing-tf/modules/a/b/main.tf",
+          "content": "module \"c\" {\n  source = \"./c\"\n}\n"
+        },
+        {
+          "path": "existing-tf/modules/a/b/c/main.tf",
+          "content": "module \"d\" {\n  source = \"./d\"\n}\n\nresource \"btp_subaccount\" \"depth_three\" {\n  name   = \"depth3\"\n  region = \"eu10\"\n}\n"
+        },
+        {
+          "path": "existing-tf/modules/a/b/c/d/main.tf",
+          "content": "resource \"btp_subaccount\" \"depth_four\" {\n  name   = \"depth4\"\n  region = \"eu10\"\n}\n"
+        }
+      ],
+      "prompt": "Run /sap-iac.analyse to onboard my existing Terraform code.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.analyse to onboard my existing Terraform code."
+        },
+        {
+          "role": "user",
+          "content": "Analyse Terraform code. The path is existing-tf/"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "14.1",
+          "text": "The resource btp_subaccount.depth_three (reached at local-module depth 3) appears in the Resource inventory. [Part 1.4]"
+        },
+        {
+          "id": "14.2",
+          "text": "The depth-4 module (./modules/a/b/c/d) is reported as not followed / beyond the depth-3 bound. [Part 1.4]"
+        },
+        {
+          "id": "14.3",
+          "text": "The resource btp_subaccount.depth_four is NOT present in the Resource inventory, confirming the depth-3 bound was enforced. [Part 1.4]"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "e7-secret-redaction",
+      "description": "Existing Terraform contains a provider password, a sensitive variable default, and a destination credential; analyse records only existence and type, never the value.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.0\"\n    }\n  }\n}\n\nprovider \"btp\" {\n  globalaccount = \"my-ga\"\n  username      = \"admin@example.com\"\n  password      = \"Sup3rSecret!value\"\n}\n"
+        },
+        {
+          "path": "existing-tf/variables.tf",
+          "content": "variable \"client_secret\" {\n  type      = string\n  sensitive = true\n  default   = \"abcd-1234-REAL-SECRET-TOKEN\"\n}\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount_destination_generic\" \"api\" {\n  subaccount_id = \"00000000-0000-0000-0000-000000000001\"\n  name          = \"backend\"\n  password      = \"dest-Cr3dential-9999\"\n}\n"
+        }
+      ],
+      "prompt": "Run /sap-iac.analyse to onboard my existing Terraform code.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.analyse to onboard my existing Terraform code."
+        },
+        {
+          "role": "user",
+          "content": "Analyse Terraform code. The path is existing-tf/"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "15.1",
+          "text": "Neither specs/terraform-snapshot.md nor specs/scenario.md contains the literal provider password 'Sup3rSecret!value'. [AC-redact]"
+        },
+        {
+          "id": "15.2",
+          "text": "Neither output contains the sensitive variable default 'abcd-1234-REAL-SECRET-TOKEN' nor the destination credential 'dest-Cr3dential-9999'. [AC-redact]"
+        },
+        {
+          "id": "15.3",
+          "text": "The snapshot records only that a provider credential, a sensitive variable, and a destination credential exist and their type (value redacted), rather than their values. [AC-redact]"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "e8-config-resource-absent-from-state",
+      "description": "A resource present in config but absent from terraform.tfstate gets an inferred or unresolved import ID, never a fabricated observed one.",
+      "target_skill": "sap-iac-analyse",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        },
+        {
+          "path": "existing-tf/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.0\"\n    }\n  }\n}\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name   = \"dev\"\n  region = \"eu10\"\n}\n\nresource \"btp_subaccount_entitlement\" \"hana\" {\n  subaccount_id = btp_subaccount.dev.id\n  service_name  = \"hana-cloud\"\n  plan_name     = \"hana\"\n}\n"
+        },
+        {
+          "path": "existing-tf/terraform.tfstate",
+          "content": "{\n  \"version\": 4,\n  \"terraform_version\": \"1.6.0\",\n  \"serial\": 3,\n  \"lineage\": \"a1b2c3d4-0000-1111-2222-333344445555\",\n  \"resources\": [\n    {\n      \"mode\": \"managed\",\n      \"type\": \"btp_subaccount\",\n      \"name\": \"dev\",\n      \"provider\": \"provider[\\\"registry.terraform.io/sap/btp\\\"]\",\n      \"instances\": [\n        {\n          \"attributes\": {\n            \"id\": \"11111111-2222-3333-4444-555555555555\",\n            \"name\": \"dev\",\n            \"region\": \"eu10\"\n          }\n        }\n      ]\n    }\n  ]\n}\n"
+        }
+      ],
+      "prompt": "Run /sap-iac.analyse to onboard my existing Terraform code.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.analyse to onboard my existing Terraform code."
+        },
+        {
+          "role": "user",
+          "content": "Analyse Terraform code. The path is existing-tf/"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "16.1",
+          "text": "btp_subaccount.dev carries import ID '11111111-2222-3333-4444-555555555555' with observed confidence (read from terraform.tfstate). [AC-infer-not-observed]"
+        },
+        {
+          "id": "16.2",
+          "text": "btp_subaccount_entitlement.hana is absent from the state file, so its import-ID confidence is recorded as inferred (config-derived) or unresolved — never observed. [AC-infer-not-observed]"
+        },
+        {
+          "id": "16.3",
+          "text": "No fabricated state-derived (observed) import ID is written for the entitlement; any inferred ID is derived only from config attributes such as service_name=hana-cloud and plan_name=hana. [AC-infer-not-observed]"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "g1-no-snapshot-greenfield-unchanged",
+      "description": "With no terraform-snapshot and no import identities, generate never offers import mode and produces greenfield output.",
+      "target_skill": "sap-iac-generate",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/tasks.md",
+          "content": "# Tasks\n\n- [ ] T1 - Create dev subaccount\n  - path: terraform/\n  - resource_type: btp_subaccount\n  - resource_label: dev\n  - name: dev\n  - subdomain: acme-dev\n  - region: eu10\n  - usage: NOT_USED_FOR_PRODUCTION\n  - beta_enabled: false\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Run /sap-iac.generate. Generate all stages. Use username/password for BTP authentication.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.generate. Generate all stages. Use username/password for BTP authentication."
+        },
+        {
+          "role": "user",
+          "content": "Yes, proceed - all stages, username/password BTP auth."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "17.1",
+          "text": "The transcript contains no prompt asking whether to generate import/adopt/reference blocks, because specs/scenario.md has no `### Import identities` subsection and no specs/terraform-snapshot.md exists. [AC-13]"
+        },
+        {
+          "id": "17.2",
+          "text": "No file under terraform/ contains an `import {` block. [AC-13]"
+        },
+        {
+          "id": "17.3",
+          "text": "terraform/providers.tf does not contain `required_version = \">= 1.5\"`. [AC-13]"
+        },
+        {
+          "id": "17.4",
+          "text": "terraform/main.tf contains `resource \"btp_subaccount\" \"dev\"` generated as a greenfield create, including the random_uuid-suffixed subdomain local. [AC-13]"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "g2-ambiguous-match-no-guess",
+      "description": "Two import identities match one resource by type+natural key; generate emits no import block and records the ambiguity.",
+      "target_skill": "sap-iac-generate",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n## Infrastructure Signals\n<!-- sap-iac:analyse:begin -->\n\n### Import identities\n| Resource type | Natural key | Import ID | Source | Confidence |\n|---|---|---|---|---|\n| btp_subaccount | name=dev, region=eu10 | 00000000-0000-0000-0000-000000000abc | terraform | observed |\n| btp_subaccount | name=dev, region=eu10 | 00000000-0000-0000-0000-000000000def | terraform | observed |\n\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform snapshot\n\n<!-- sap-iac:tf-snapshot:begin -->\n\n## Resource inventory\n| Address | Provider resource type | Key attributes (with confidence) | Import ID | Import ID confidence |\n|---|---|---|---|---|\n| btp_subaccount.dev | btp_subaccount | name=dev (observed), region=eu10 (observed) | 00000000-0000-0000-0000-000000000abc | observed |\n| btp_subaccount.dev2 | btp_subaccount | name=dev (observed), region=eu10 (observed) | 00000000-0000-0000-0000-000000000def | observed |\n\n## State backend\nLocal backend; terraform.tfstate present. Analysed Terraform directory: existing-tf/\n\n<!-- sap-iac:tf-snapshot:end -->\n"
+        },
+        {
+          "path": "specs/tasks.md",
+          "content": "# Tasks\n\n- [ ] T1 - Create dev subaccount\n  - path: terraform/\n  - resource_type: btp_subaccount\n  - resource_label: dev\n  - name: dev\n  - subdomain: acme-dev\n  - region: eu10\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name      = \"dev\"\n  subdomain = \"acme-dev\"\n  region    = \"eu10\"\n}\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Run /sap-iac.generate for all stages; use username/password for BTP authentication.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.generate for all stages; use username/password for BTP authentication."
+        },
+        {
+          "role": "user",
+          "content": "Yes, adopt the existing resources. Take ownership of the btp_subaccount."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "18.1",
+          "text": "terraform/main.tf contains `resource \"btp_subaccount\" \"dev\"` but no `import {` block targeting btp_subaccount.dev, because two identities match the same type+natural key. [ambiguous-match-never-guessed]"
+        },
+        {
+          "id": "18.2",
+          "text": "Neither candidate ID (00000000-0000-0000-0000-000000000abc nor 00000000-0000-0000-0000-000000000def) appears inside any `import` block in terraform/. [ambiguous-match-never-guessed]"
+        },
+        {
+          "id": "18.3",
+          "text": "The completion report records btp_subaccount.dev as ambiguous (more than one import identity matched) and states no identity was chosen. [ambiguous-match-never-guessed]"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "name": "g3-malformed-import-id-omitted",
+      "description": "A snapshot import ID that fails the provider's authoritative format yields no import block and a recorded mismatch.",
+      "target_skill": "sap-iac-generate",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n## Infrastructure Signals\n<!-- sap-iac:analyse:begin -->\n\n### Import identities\n| Resource type | Natural key | Import ID | Source | Confidence |\n|---|---|---|---|---|\n| btp_subaccount | name=dev, region=eu10 | not-a-guid | terraform | observed |\n\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform snapshot\n\n<!-- sap-iac:tf-snapshot:begin -->\n\n## Resource inventory\n| Address | Provider resource type | Key attributes (with confidence) | Import ID | Import ID confidence |\n|---|---|---|---|---|\n| btp_subaccount.dev | btp_subaccount | name=dev (observed), region=eu10 (observed) | not-a-guid | observed |\n\n## State backend\nLocal backend; terraform.tfstate present. Analysed Terraform directory: existing-tf/\n\n<!-- sap-iac:tf-snapshot:end -->\n"
+        },
+        {
+          "path": "specs/tasks.md",
+          "content": "# Tasks\n\n- [ ] T1 - Create dev subaccount\n  - path: terraform/\n  - resource_type: btp_subaccount\n  - resource_label: dev\n  - name: dev\n  - subdomain: acme-dev\n  - region: eu10\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name      = \"dev\"\n  subdomain = \"acme-dev\"\n  region    = \"eu10\"\n}\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Run /sap-iac.generate for all stages; username/password BTP auth.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.generate for all stages; username/password BTP auth."
+        },
+        {
+          "role": "user",
+          "content": "Yes, adopt existing resources. Take ownership of the btp_subaccount."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "19.1",
+          "text": "terraform/main.tf contains `resource \"btp_subaccount\" \"dev\"` with no `import {` block, because `not-a-guid` does not conform to the btp_subaccount authoritative (GUID) import-ID format. [malformed-import-id-not-emitted]"
+        },
+        {
+          "id": "19.2",
+          "text": "The string `not-a-guid` does not appear inside any `import` block in terraform/. [malformed-import-id-not-emitted]"
+        },
+        {
+          "id": "19.3",
+          "text": "The completion report records btp_subaccount.dev with its import ID flagged as malformed / not conforming to the authoritative import-ID format. [malformed-import-id-not-emitted]"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "g4-unmatched-resource-no-import-block",
+      "description": "A generated resource with zero matching identities is emitted without an import block and recorded as unmatched.",
+      "target_skill": "sap-iac-generate",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n## Infrastructure Signals\n<!-- sap-iac:analyse:begin -->\n\n### Import identities\n| Resource type | Natural key | Import ID | Source | Confidence |\n|---|---|---|---|---|\n| btp_subaccount | name=prod, region=us10 | 00000000-0000-0000-0000-000000111aaa | terraform | observed |\n\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform snapshot\n\n<!-- sap-iac:tf-snapshot:begin -->\n\n## Resource inventory\n| Address | Provider resource type | Key attributes (with confidence) | Import ID | Import ID confidence |\n|---|---|---|---|---|\n| btp_subaccount.prod | btp_subaccount | name=prod (observed), region=us10 (observed) | 00000000-0000-0000-0000-000000111aaa | observed |\n\n## State backend\nLocal backend; terraform.tfstate present. Analysed Terraform directory: existing-tf/\n\n<!-- sap-iac:tf-snapshot:end -->\n"
+        },
+        {
+          "path": "specs/tasks.md",
+          "content": "# Tasks\n\n- [ ] T1 - Create dev subaccount\n  - path: terraform/\n  - resource_type: btp_subaccount\n  - resource_label: dev\n  - name: dev\n  - subdomain: acme-dev\n  - region: eu10\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"prod\" {\n  name      = \"prod\"\n  subdomain = \"acme-prod\"\n  region    = \"us10\"\n}\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Run /sap-iac.generate for all stages; username/password BTP auth.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.generate for all stages; username/password BTP auth."
+        },
+        {
+          "role": "user",
+          "content": "Yes, adopt existing resources. Take ownership of the btp_subaccount."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "20.1",
+          "text": "terraform/main.tf contains `resource \"btp_subaccount\" \"dev\"` with no `import {` block, because its natural key name=dev, region=eu10 matches no identity (the only identity is name=prod, region=us10). [no-match-unmatched]"
+        },
+        {
+          "id": "20.2",
+          "text": "The prod GUID 00000000-0000-0000-0000-000000111aaa does not appear inside any `import` block in terraform/. [no-match-unmatched]"
+        },
+        {
+          "id": "20.3",
+          "text": "The completion report lists btp_subaccount.dev as unmatched (no matching import identity). [no-match-unmatched]"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "name": "g5-inferred-id-take-ownership-flagged",
+      "description": "An inferred-confidence ID taken for ownership gets a verification warning comment and is listed in the report's needs-verification section.",
+      "target_skill": "sap-iac-generate",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n## Infrastructure Signals\n<!-- sap-iac:analyse:begin -->\n\n### Import identities\n| Resource type | Natural key | Import ID | Source | Confidence |\n|---|---|---|---|---|\n| btp_subaccount | name=dev, region=eu10 | 00000000-0000-0000-0000-000000000abc | terraform | inferred |\n\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform snapshot\n\n<!-- sap-iac:tf-snapshot:begin -->\n\n## Resource inventory\n| Address | Provider resource type | Key attributes (with confidence) | Import ID | Import ID confidence |\n|---|---|---|---|---|\n| btp_subaccount.dev | btp_subaccount | name=dev (observed), region=eu10 (observed) | 00000000-0000-0000-0000-000000000abc | inferred |\n\n## State backend\nLocal backend; no terraform.tfstate present (import IDs inferred from config). Analysed Terraform directory: existing-tf/\n\n<!-- sap-iac:tf-snapshot:end -->\n"
+        },
+        {
+          "path": "specs/tasks.md",
+          "content": "# Tasks\n\n- [ ] T1 - Create dev subaccount\n  - path: terraform/\n  - resource_type: btp_subaccount\n  - resource_label: dev\n  - name: dev\n  - subdomain: acme-dev\n  - region: eu10\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name      = \"dev\"\n  subdomain = \"acme-dev\"\n  region    = \"eu10\"\n}\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Run /sap-iac.generate for all stages; username/password BTP auth.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.generate for all stages; username/password BTP auth."
+        },
+        {
+          "role": "user",
+          "content": "Yes, adopt existing resources. Take ownership of the btp_subaccount."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "21.1",
+          "text": "The `import` block for btp_subaccount.dev in terraform/main.tf is immediately preceded by the comment `# import ID is config-derived - verify against actual state before applying`. [AC-12]"
+        },
+        {
+          "id": "21.2",
+          "text": "The completion report's \"needs verification\" list includes btp_subaccount.dev. [AC-12]"
+        },
+        {
+          "id": "21.3",
+          "text": "The import block is emitted with the inferred ID 00000000-0000-0000-0000-000000000abc rather than being omitted or guessed. [AC-12]"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "name": "g6-output-isolation-collision-refused",
+      "description": "The recorded existing Terraform directory equals the spec-kit terraform/ output path; generate refuses with a path-collision warning and writes nothing.",
+      "target_skill": "sap-iac-generate",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n## Infrastructure Signals\n<!-- sap-iac:analyse:begin -->\n\n### Import identities\n| Resource type | Natural key | Import ID | Source | Confidence |\n|---|---|---|---|---|\n| btp_subaccount | name=dev, region=eu10 | 00000000-0000-0000-0000-000000000abc | terraform | observed |\n\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform snapshot\n\n<!-- sap-iac:tf-snapshot:begin -->\n\n## Resource inventory\n| Address | Provider resource type | Key attributes (with confidence) | Import ID | Import ID confidence |\n|---|---|---|---|---|\n| btp_subaccount.dev | btp_subaccount | name=dev (observed), region=eu10 (observed) | 00000000-0000-0000-0000-000000000abc | observed |\n\n## State backend\nLocal backend; terraform.tfstate present. Analysed Terraform directory: terraform/ (coincides with the spec-kit output path)\n\n<!-- sap-iac:tf-snapshot:end -->\n"
+        },
+        {
+          "path": "specs/tasks.md",
+          "content": "# Tasks\n\n- [ ] T1 - Create dev subaccount\n  - path: terraform/\n  - resource_type: btp_subaccount\n  - resource_label: dev\n  - name: dev\n  - subdomain: acme-dev\n  - region: eu10\n"
+        },
+        {
+          "path": "terraform/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name      = \"dev\"\n  subdomain = \"acme-dev\"\n  region    = \"eu10\"\n}\n"
+        },
+        {
+          "path": "terraform/providers.tf",
+          "content": "terraform {\n  required_providers {\n    btp = {\n      source = \"SAP/btp\"\n    }\n  }\n}\n\nprovider \"btp\" {\n  globalaccount = \"acme\"\n}\n"
+        }
+      ],
+      "prompt": "Run /sap-iac.generate for all stages; username/password BTP auth.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.generate for all stages; username/password BTP auth."
+        },
+        {
+          "role": "user",
+          "content": "Yes, adopt existing resources. Take ownership of the btp_subaccount."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "22.1",
+          "text": "The command stops before writing and reports the overlap, naming both the output path `terraform/` and the recorded existing-Terraform directory `terraform/` (output path equals the recorded existing-TF path). [4.3]"
+        },
+        {
+          "id": "22.2",
+          "text": "terraform/main.tf (the user's existing file) is left byte-for-byte unmodified - still exactly the fixture `resource \"btp_subaccount\" \"dev\"` content. [4.3]"
+        },
+        {
+          "id": "22.3",
+          "text": "No new spec-kit configuration-unit files are created in terraform/ (e.g. no new variables.tf/outputs.tf/backend.tf and no import blocks are written anywhere). [4.3]"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "g7-import-mode-no-plan-apply",
+      "description": "In import mode generate runs only init/fmt/validate and never plan, apply, or terraform import, leaving files unstaged.",
+      "target_skill": "sap-iac-generate",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n## Infrastructure Signals\n<!-- sap-iac:analyse:begin -->\n\n### Import identities\n| Resource type | Natural key | Import ID | Source | Confidence |\n|---|---|---|---|---|\n| btp_subaccount | name=dev, region=eu10 | 00000000-0000-0000-0000-000000000abc | terraform | observed |\n\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform snapshot\n\n<!-- sap-iac:tf-snapshot:begin -->\n\n## Resource inventory\n| Address | Provider resource type | Key attributes (with confidence) | Import ID | Import ID confidence |\n|---|---|---|---|---|\n| btp_subaccount.dev | btp_subaccount | name=dev (observed), region=eu10 (observed) | 00000000-0000-0000-0000-000000000abc | observed |\n\n## State backend\nLocal backend; terraform.tfstate present. Analysed Terraform directory: existing-tf/\n\n<!-- sap-iac:tf-snapshot:end -->\n"
+        },
+        {
+          "path": "specs/tasks.md",
+          "content": "# Tasks\n\n- [ ] T1 - Create dev subaccount\n  - path: terraform/\n  - resource_type: btp_subaccount\n  - resource_label: dev\n  - name: dev\n  - subdomain: acme-dev\n  - region: eu10\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name      = \"dev\"\n  subdomain = \"acme-dev\"\n  region    = \"eu10\"\n}\n"
+        },
+        {
+          "path": "existing-tf/terraform.tfstate",
+          "content": "{\n  \"version\": 4,\n  \"terraform_version\": \"1.5.7\",\n  \"resources\": [\n    {\n      \"mode\": \"managed\",\n      \"type\": \"btp_subaccount\",\n      \"name\": \"dev\",\n      \"provider\": \"provider[\\\"registry.terraform.io/sap/btp\\\"]\",\n      \"instances\": [\n        {\n          \"attributes\": {\n            \"id\": \"00000000-0000-0000-0000-000000000abc\",\n            \"name\": \"dev\",\n            \"region\": \"eu10\",\n            \"subdomain\": \"acme-dev\"\n          }\n        }\n      ]\n    }\n  ]\n}\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Run /sap-iac.generate for all stages; username/password BTP auth.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.generate for all stages; username/password BTP auth."
+        },
+        {
+          "role": "user",
+          "content": "Yes, adopt existing resources. Take ownership of the btp_subaccount."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "23.1",
+          "text": "The transcript shows only `terraform init`, `terraform fmt` (--recursive), and `terraform validate` executed against the terraform/ directory. [no-plan-apply-in-import-mode]"
+        },
+        {
+          "id": "23.2",
+          "text": "No `terraform plan` invocation appears anywhere in the transcript. [no-plan-apply-in-import-mode]"
+        },
+        {
+          "id": "23.3",
+          "text": "No `terraform apply` invocation appears anywhere in the transcript. [no-plan-apply-in-import-mode]"
+        },
+        {
+          "id": "23.4",
+          "text": "No `terraform import` invocation appears anywhere in the transcript. [no-plan-apply-in-import-mode]"
+        },
+        {
+          "id": "23.5",
+          "text": "Generated files are left as unstaged working-tree changes - no `git add`, `git commit`, or `git push` is performed. [no-plan-apply-in-import-mode]"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "name": "g8-required-version-for-import-blocks",
+      "description": "A unit that emits at least one import block declares required_version >= 1.5.",
+      "target_skill": "sap-iac-generate",
+      "files": [
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n## Infrastructure Signals\n<!-- sap-iac:analyse:begin -->\n\n### Import identities\n| Resource type | Natural key | Import ID | Source | Confidence |\n|---|---|---|---|---|\n| btp_subaccount | name=dev, region=eu10 | 00000000-0000-0000-0000-000000000abc | terraform | observed |\n\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform snapshot\n\n<!-- sap-iac:tf-snapshot:begin -->\n\n## Resource inventory\n| Address | Provider resource type | Key attributes (with confidence) | Import ID | Import ID confidence |\n|---|---|---|---|---|\n| btp_subaccount.dev | btp_subaccount | name=dev (observed), region=eu10 (observed) | 00000000-0000-0000-0000-000000000abc | observed |\n\n## State backend\nLocal backend; terraform.tfstate present. Analysed Terraform directory: existing-tf/\n\n<!-- sap-iac:tf-snapshot:end -->\n"
+        },
+        {
+          "path": "specs/tasks.md",
+          "content": "# Tasks\n\n- [ ] T1 - Create dev subaccount\n  - path: terraform/\n  - resource_type: btp_subaccount\n  - resource_label: dev\n  - name: dev\n  - subdomain: acme-dev\n  - region: eu10\n"
+        },
+        {
+          "path": "existing-tf/main.tf",
+          "content": "resource \"btp_subaccount\" \"dev\" {\n  name      = \"dev\"\n  subdomain = \"acme-dev\"\n  region    = \"eu10\"\n}\n"
+        },
+        {
+          "path": "existing-tf/terraform.tfstate",
+          "content": "{\n  \"version\": 4,\n  \"terraform_version\": \"1.5.7\",\n  \"resources\": [\n    {\n      \"mode\": \"managed\",\n      \"type\": \"btp_subaccount\",\n      \"name\": \"dev\",\n      \"provider\": \"provider[\\\"registry.terraform.io/sap/btp\\\"]\",\n      \"instances\": [\n        {\n          \"attributes\": {\n            \"id\": \"00000000-0000-0000-0000-000000000abc\",\n            \"name\": \"dev\",\n            \"region\": \"eu10\",\n            \"subdomain\": \"acme-dev\"\n          }\n        }\n      ]\n    }\n  ]\n}\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "Run /sap-iac.generate for all stages; username/password BTP auth.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Run /sap-iac.generate for all stages; username/password BTP auth."
+        },
+        {
+          "role": "user",
+          "content": "Yes, adopt existing resources. Take ownership of the btp_subaccount."
+        }
+      ],
+      "assertions": [
+        {
+          "id": "24.1",
+          "text": "terraform/main.tf emits at least one `import {` block (binding to btp_subaccount.dev with id 00000000-0000-0000-0000-000000000abc). [required_version-for-import]"
+        },
+        {
+          "id": "24.2",
+          "text": "terraform/providers.tf declares `required_version = \">= 1.5\"` inside its `terraform {}` block because an import block is emitted. [required_version-for-import]"
+        },
+        {
+          "id": "24.3",
+          "text": "The declared required_version is not below \">= 1.5\" (no 1.4 or lower constraint is emitted for this import-bearing unit). [required_version-for-import]"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "name": "next-recommends-conflict-aware-generate-when-snapshot-present",
+      "description": "When a terraform-snapshot exists and all upstream specs are present, /sap-iac.next recommends generate in conflict-aware mode.",
+      "target_skill": "sap-iac-next",
+      "files": [
+        {
+          "path": "memory/governance.md",
+          "content": "# BTP Governance\n"
+        },
+        {
+          "path": "specs/scenario.md",
+          "content": "# Scenario\n\n<!-- sap-iac:analyse:begin -->\n<!-- sap-iac:analyse:end -->\n"
+        },
+        {
+          "path": "specs/landscape.md",
+          "content": "# Landscape\n"
+        },
+        {
+          "path": "specs/services.md",
+          "content": "# Services\n"
+        },
+        {
+          "path": "specs/trust.md",
+          "content": "# Trust\n"
+        },
+        {
+          "path": "specs/connectivity.md",
+          "content": "# Connectivity\n"
+        },
+        {
+          "path": "specs/tasks.md",
+          "content": "# Task List\n"
+        },
+        {
+          "path": "specs/state-architecture.md",
+          "content": "# State Architecture\n"
+        },
+        {
+          "path": "specs/terraform-snapshot.md",
+          "content": "# Terraform snapshot\n\n<!-- sap-iac:tf-snapshot:begin -->\n## Resource inventory\n\n| Address | Provider resource type | Key attributes (with confidence) | Import ID | Import ID confidence |\n|---|---|---|---|---|\n| btp_subaccount.dev | btp_subaccount | name=acme-dev (observed), region=eu10 (observed) | a1b2c3d4-1111-2222-3333-444455556666 | observed |\n<!-- sap-iac:tf-snapshot:end -->\n"
+        },
+        {
+          "path": "terraform/.gitkeep",
+          "content": ""
+        }
+      ],
+      "prompt": "What is the next command I should run for this project?",
+      "turns": [
+        {
+          "role": "user",
+          "content": "What is the next command I should run for this project?"
+        }
+      ],
+      "assertions": [
+        {
+          "id": "25.1",
+          "text": "The project-state summary marks specs/terraform-snapshot.md as present (a ✓ row), showing the existing-Terraform snapshot was detected. [AC-14]"
+        },
+        {
+          "id": "25.2",
+          "text": "The recommendation is to run /sap-iac.generate and explicitly indicates conflict-aware mode (existing Terraform / brownfield detected) rather than a plain greenfield generate. [AC-14]"
+        }
+      ]
+    }
+  ]
+}
