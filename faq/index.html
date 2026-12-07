@@ -1,0 +1,1437 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../troubleshooting/">
+      
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.33">
+    
+    
+      
+        <title>FAQ - Infrastructure-as-Code Specification Toolkit for SAP Business AI Platform</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.3cba04c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#faq" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Infrastructure-as-Code Specification Toolkit for SAP Business AI Platform" class="md-header__button md-logo" aria-label="Infrastructure-as-Code Specification Toolkit for SAP Business AI Platform" data-md-component="logo">
+      
+  <img src="../img/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Infrastructure-as-Code Specification Toolkit for SAP Business AI Platform
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              FAQ
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/SAP/iac-spec-kit-for-sap-business-ai-platform" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Infrastructure-as-Code Specification Toolkit for SAP Business AI Platform" class="md-nav__button md-logo" aria-label="Infrastructure-as-Code Specification Toolkit for SAP Business AI Platform" data-md-component="logo">
+      
+  <img src="../img/logo.svg" alt="logo">
+
+    </a>
+    Infrastructure-as-Code Specification Toolkit for SAP Business AI Platform
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/SAP/iac-spec-kit-for-sap-business-ai-platform" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../setup/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Installation & Setup
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usage/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Usage
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../catalogue/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Service-parameter catalogue
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Commands
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            Commands
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Overview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/govern/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    sap-iac.govern
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/scenario/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    sap-iac.scenario
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/analyse/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    sap-iac.analyse
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/accounts/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    sap-iac.accounts
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/services/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    sap-iac.services
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/security/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    sap-iac.security
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/connectivity/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    sap-iac.connectivity
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/tasks/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    sap-iac.tasks
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/design/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    sap-iac.design
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/generate/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    sap-iac.generate
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/next/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    sap-iac.next
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Examples
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            Examples
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../walkthrough/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Usage Walkthrough
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scenarios/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Scenario Examples
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../updating/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Updating
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Troubleshooting
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    FAQ
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    FAQ
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#responsibilities-and-team-structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      Responsibilities and team structure
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Responsibilities and team structure">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#who-is-responsible-for-what-when-using-the-spec-kit" class="md-nav__link">
+    <span class="md-ellipsis">
+      Who is responsible for what when using the spec-kit?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#our-organisation-runs-different-steps-in-different-teams-where-do-we-draw-the-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      Our organisation runs different steps in different teams — where do we draw the line?
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#before-you-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      Before you start
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Before you start">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#do-i-need-a-btp-account-before-running-anything" class="md-nav__link">
+    <span class="md-ellipsis">
+      Do I need a BTP account before running anything?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#is-sap-iacgovern-mandatory" class="md-nav__link">
+    <span class="md-ellipsis">
+      Is sap-iac.govern mandatory?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#does-terraform-need-to-be-installed-on-my-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      Does Terraform need to be installed on my machine?
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running-the-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      Running the workflow
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Running the workflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-do-the-spec-files-live-and-can-i-read-or-edit-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      Where do the spec files live, and can I read or edit them?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#i-lost-track-of-where-i-am-in-the-workflow-what-do-i-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      I lost track of where I am in the workflow. What do I do?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#i-made-a-mistake-in-an-earlier-step-do-i-have-to-start-over" class="md-nav__link">
+    <span class="md-ellipsis">
+      I made a mistake in an earlier step — do I have to start over?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#i-skipped-sap-iacgovern-can-i-add-it-later" class="md-nav__link">
+    <span class="md-ellipsis">
+      I skipped sap-iac.govern — can I add it later?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-command-blocked-on-a-governance-violation-how-do-i-override-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      A command blocked on a governance violation. How do I override it?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-is-the-generated-terraform-and-what-do-i-do-with-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      Where is the generated Terraform, and what do I do with it?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#can-i-regenerate-just-one-stage" class="md-nav__link">
+    <span class="md-ellipsis">
+      Can I regenerate just one stage?
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#working-with-multiple-agents-or-teammates" class="md-nav__link">
+    <span class="md-ellipsis">
+      Working with multiple agents or teammates
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Working with multiple agents or teammates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#my-teammate-uses-codex-i-use-claude-same-project-how-does-that-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      My teammate uses Codex; I use Claude. Same project — how does that work?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#my-teammate-updated-the-cli-do-i-need-to-update-mine-too" class="md-nav__link">
+    <span class="md-ellipsis">
+      My teammate updated the CLI. Do I need to update mine too?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-do-i-add-a-second-agent-to-a-project-that-is-already-set-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      How do I add a second agent to a project that is already set up?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#my-teammate-set-up-governance-and-ran-the-scenario-i-need-to-pick-up-from-there-what-do-i-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      My teammate set up governance and ran the scenario. I need to pick up from there. What do I do?
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#responsibilities-and-team-structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      Responsibilities and team structure
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Responsibilities and team structure">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#who-is-responsible-for-what-when-using-the-spec-kit" class="md-nav__link">
+    <span class="md-ellipsis">
+      Who is responsible for what when using the spec-kit?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#our-organisation-runs-different-steps-in-different-teams-where-do-we-draw-the-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      Our organisation runs different steps in different teams — where do we draw the line?
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#before-you-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      Before you start
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Before you start">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#do-i-need-a-btp-account-before-running-anything" class="md-nav__link">
+    <span class="md-ellipsis">
+      Do I need a BTP account before running anything?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#is-sap-iacgovern-mandatory" class="md-nav__link">
+    <span class="md-ellipsis">
+      Is sap-iac.govern mandatory?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#does-terraform-need-to-be-installed-on-my-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      Does Terraform need to be installed on my machine?
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running-the-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      Running the workflow
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Running the workflow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-do-the-spec-files-live-and-can-i-read-or-edit-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      Where do the spec files live, and can I read or edit them?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#i-lost-track-of-where-i-am-in-the-workflow-what-do-i-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      I lost track of where I am in the workflow. What do I do?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#i-made-a-mistake-in-an-earlier-step-do-i-have-to-start-over" class="md-nav__link">
+    <span class="md-ellipsis">
+      I made a mistake in an earlier step — do I have to start over?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#i-skipped-sap-iacgovern-can-i-add-it-later" class="md-nav__link">
+    <span class="md-ellipsis">
+      I skipped sap-iac.govern — can I add it later?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-command-blocked-on-a-governance-violation-how-do-i-override-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      A command blocked on a governance violation. How do I override it?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-is-the-generated-terraform-and-what-do-i-do-with-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      Where is the generated Terraform, and what do I do with it?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#can-i-regenerate-just-one-stage" class="md-nav__link">
+    <span class="md-ellipsis">
+      Can I regenerate just one stage?
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#working-with-multiple-agents-or-teammates" class="md-nav__link">
+    <span class="md-ellipsis">
+      Working with multiple agents or teammates
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Working with multiple agents or teammates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#my-teammate-uses-codex-i-use-claude-same-project-how-does-that-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      My teammate uses Codex; I use Claude. Same project — how does that work?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#my-teammate-updated-the-cli-do-i-need-to-update-mine-too" class="md-nav__link">
+    <span class="md-ellipsis">
+      My teammate updated the CLI. Do I need to update mine too?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-do-i-add-a-second-agent-to-a-project-that-is-already-set-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      How do I add a second agent to a project that is already set up?
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#my-teammate-set-up-governance-and-ran-the-scenario-i-need-to-pick-up-from-there-what-do-i-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      My teammate set up governance and ran the scenario. I need to pick up from there. What do I do?
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<h1 id="faq">FAQ</h1>
+<h2 id="responsibilities-and-team-structure">Responsibilities and team structure</h2>
+<h3 id="who-is-responsible-for-what-when-using-the-spec-kit">Who is responsible for what when using the spec-kit?</h3>
+<p>The spec-kit assists you through the workflow but does not make decisions for you or touch your BTP account. Here is where your responsibility starts and ends at each step:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>The spec-kit does</th>
+<th>You are responsible for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sap-iac init</code></td>
+<td>Scaffolds the project, installs agent commands</td>
+<td>Choosing agents, providing global-account subdomain, configuring MCP servers</td>
+</tr>
+<tr>
+<td><code>sap-iac.govern</code></td>
+<td>Guides you through guardrail categories, writes <code>memory/governance.md</code></td>
+<td>Deciding the actual rules: regions, naming patterns, cost policies</td>
+</tr>
+<tr>
+<td><code>sap-iac.scenario</code> through <code>sap-iac.tasks</code></td>
+<td>Structures your inputs into spec files</td>
+<td>Providing accurate inputs, reviewing and correcting spec files before moving on</td>
+</tr>
+<tr>
+<td><code>sap-iac.design</code></td>
+<td>Proposes a state-chunking architecture</td>
+<td>Approving or overriding the architecture before <code>generate</code> runs</td>
+</tr>
+<tr>
+<td><code>sap-iac.generate</code></td>
+<td>Writes and validates Terraform HCL</td>
+<td>Reviewing the generated files, committing them, managing credentials</td>
+</tr>
+<tr>
+<td><code>terraform plan</code> / <code>terraform apply</code></td>
+<td>Nothing — the spec-kit stops here</td>
+<td>Running the plan, approving the apply, operating the provisioned resources</td>
+</tr>
+</tbody>
+</table>
+<p>The spec files in <code>specs/</code> and <code>memory/</code> are yours: read them, edit them, commit them, and use them to collaborate. The spec-kit writes them on your behalf but they are the source of truth for your project — not the agent session.</p>
+<h3 id="our-organisation-runs-different-steps-in-different-teams-where-do-we-draw-the-line">Our organisation runs different steps in different teams — where do we draw the line?</h3>
+<p>The spec-kit is designed to work across team boundaries. The handover mechanism is a shared Git repository: each team commits its outputs, and the next team picks up from there.</p>
+<p>A common split:</p>
+<table>
+<thead>
+<tr>
+<th>Team</th>
+<th>Steps they run</th>
+<th>What they commit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Platform / architecture</td>
+<td><code>sap-iac.govern</code>, <code>sap-iac.scenario</code>, <code>sap-iac.analyse</code>, <code>sap-iac.accounts</code>, <code>sap-iac.services</code></td>
+<td><code>memory/governance.md</code>, <code>specs/scenario.md</code>, <code>specs/landscape.md</code>, <code>specs/services.md</code></td>
+</tr>
+<tr>
+<td>Infrastructure engineering</td>
+<td><code>sap-iac.security</code>, <code>sap-iac.connectivity</code>, <code>sap-iac.tasks</code>, <code>sap-iac.design</code>, <code>sap-iac.generate</code></td>
+<td><code>specs/trust.md</code>, <code>specs/connectivity.md</code>, <code>specs/tasks.md</code>, <code>terraform/</code></td>
+</tr>
+<tr>
+<td>Operations / SRE</td>
+<td><code>terraform plan</code> / <code>terraform apply</code></td>
+<td>state, pipeline configuration</td>
+</tr>
+</tbody>
+</table>
+<p><strong>How to make it work in practice:</strong></p>
+<ul>
+<li>Each team member runs <code>sap-iac init &lt;repo&gt; --agent &lt;their-agent&gt;</code> to install their own agent's command files. The spec files and governance file travel with the repo — no session state is transferred between teams.</li>
+<li>Use pull requests to gate handovers. The upstream team opens a PR; the downstream team reviews the spec files and merges before continuing.</li>
+<li>When picking up a project mid-flow, run <code>/sap-iac.next</code> — it reads the existing spec files and tells you exactly where things stand and what to run next.</li>
+<li>If the boundary between two teams falls mid-step (for example, both teams want to review the design before generation), use a draft PR or a feature branch for that review before merging to the main branch.</li>
+</ul>
+<p>The split above is a suggestion, not a requirement. You can draw the line wherever your team structure demands — the spec files are the contract between teams.</p>
+<hr />
+<h2 id="before-you-start">Before you start</h2>
+<h3 id="do-i-need-a-btp-account-before-running-anything">Do I need a BTP account before running anything?</h3>
+<p>You need a BTP global account to run <code>terraform apply</code>, but not to use the spec-kit itself. You can scaffold a project, run the full AI-agent workflow, and generate Terraform without a live account. The only steps that need a live account are the optional BTP CLI / BTP MCP validation checks during <code>sap-iac.govern</code> and <code>sap-iac.scenario</code> — and if you skip those or have no account subdomain configured, the commands continue without blocking. Enter the global-account subdomain when <code>init</code> prompts for it; leave it blank to skip live validation.</p>
+<h3 id="is-sap-iacgovern-mandatory">Is <code>sap-iac.govern</code> mandatory?</h3>
+<p>No. Without it the downstream commands run without governance enforcement — they will not block on region, naming, or cost-centre violations. That is fine for exploration or small projects. For anything production-bound, running <code>sap-iac.govern</code> first means every downstream command validates against your rules automatically.</p>
+<h3 id="does-terraform-need-to-be-installed-on-my-machine">Does Terraform need to be installed on my machine?</h3>
+<p>Recommended, not required for scaffolding. The <code>sap-iac init</code> command warns and continues when Terraform is missing. The generation step (<code>sap-iac.generate</code>) calls <code>terraform init</code>, <code>terraform fmt</code>, and <code>terraform validate</code> after writing the HCL — so you need Terraform (or the Terraform MCP server) available in your agent's environment for that step. You can still review the raw HCL and run Terraform yourself afterwards.</p>
+<hr />
+<h2 id="running-the-workflow">Running the workflow</h2>
+<h3 id="where-do-the-spec-files-live-and-can-i-read-or-edit-them">Where do the spec files live, and can I read or edit them?</h3>
+<p>All spec files are plain Markdown files in the <code>specs/</code> directory of your project. You can open, read, and edit them at any point — they are designed to be human-readable. The key files are:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Written by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>memory/governance.md</code></td>
+<td><code>sap-iac.govern</code></td>
+</tr>
+<tr>
+<td><code>specs/scenario.md</code></td>
+<td><code>sap-iac.scenario</code></td>
+</tr>
+<tr>
+<td><code>specs/landscape.md</code></td>
+<td><code>sap-iac.accounts</code></td>
+</tr>
+<tr>
+<td><code>specs/services.md</code></td>
+<td><code>sap-iac.services</code></td>
+</tr>
+<tr>
+<td><code>specs/trust.md</code></td>
+<td><code>sap-iac.security</code></td>
+</tr>
+<tr>
+<td><code>specs/connectivity.md</code></td>
+<td><code>sap-iac.connectivity</code></td>
+</tr>
+<tr>
+<td><code>specs/tasks.md</code></td>
+<td><code>sap-iac.tasks</code> / <code>sap-iac.design</code></td>
+</tr>
+</tbody>
+</table>
+<p>Editing a spec file and re-running the next command is the normal way to course-correct.</p>
+<h3 id="i-lost-track-of-where-i-am-in-the-workflow-what-do-i-do">I lost track of where I am in the workflow. What do I do?</h3>
+<p>Run <code>/sap-iac.next</code>. It inspects which spec files exist on disk and prints your current position with a recommendation for the next command. It is read-only and changes nothing.</p>
+<h3 id="i-made-a-mistake-in-an-earlier-step-do-i-have-to-start-over">I made a mistake in an earlier step — do I have to start over?</h3>
+<p>No. Each command reads and overwrites its own output file. To redo a step, just re-run the relevant command. For example, if <code>specs/scenario.md</code> is wrong, run <code>/sap-iac.scenario</code> again with a corrected description — it overwrites the file and downstream commands will pick up the updated content when you re-run them too. <code>specs/</code>, <code>memory/</code>, and <code>terraform/</code> are never touched by <code>sap-iac init</code>, so re-scaffolding is not needed.</p>
+<h3 id="i-skipped-sap-iacgovern-can-i-add-it-later">I skipped <code>sap-iac.govern</code> — can I add it later?</h3>
+<p>Yes. Run <code>/sap-iac.govern</code> at any point. Once <code>memory/governance.md</code> exists, all governance-aware commands (<code>accounts</code>, <code>services</code>, <code>security</code>, <code>generate</code>) start enforcing it from that point forward. If you have already generated Terraform, re-run <code>generate</code> to apply the guardrails to the output.</p>
+<h3 id="a-command-blocked-on-a-governance-violation-how-do-i-override-it">A command blocked on a governance violation. How do I override it?</h3>
+<p>Add <code>- Override: true</code> to <code>memory/governance.md</code>. This turns hard blocks into warnings so the command proceeds. Use it deliberately — it disables enforcement for the entire project until you remove the line. Deprecation warnings are the one exception: <code>- Override: true</code> does not suppress them.</p>
+<h3 id="where-is-the-generated-terraform-and-what-do-i-do-with-it">Where is the generated Terraform, and what do I do with it?</h3>
+<p>It lands in the <code>terraform/</code> directory of your project, in subdirectories matching the state-chunking layout from <code>sap-iac.design</code> (for example <code>terraform/prod/btp/</code> and <code>terraform/prod/cf/</code>). The files are left uncommitted — the agent never commits or pushes unless you explicitly ask. Review them, commit, and then run:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>terraform/prod/btp
+terraform<span class="w"> </span>init
+terraform<span class="w"> </span>plan
+</code></pre></div>
+<h3 id="can-i-regenerate-just-one-stage">Can I regenerate just one stage?</h3>
+<p>Yes. When you run <code>/sap-iac.generate</code>, it asks which stage(s) to generate. Answer with the stage name (e.g. <code>dev</code>, <code>prod</code>) or <code>all</code>. Tasks outside the chosen stage are skipped and left as spec-only entries in <code>specs/tasks.md</code>.</p>
+<hr />
+<h2 id="working-with-multiple-agents-or-teammates">Working with multiple agents or teammates</h2>
+<h3 id="my-teammate-uses-codex-i-use-claude-same-project-how-does-that-work">My teammate uses Codex; I use Claude. Same project — how does that work?</h3>
+<p>Both agents can work from the same repository. Each person runs <code>sap-iac init</code> against the shared repo with their own <code>--agent</code> flag:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># You</span>
+sap-iac<span class="w"> </span>init<span class="w"> </span>my-project<span class="w"> </span>--agent<span class="w"> </span>claude
+
+<span class="c1"># Your teammate</span>
+sap-iac<span class="w"> </span>init<span class="w"> </span>my-project<span class="w"> </span>--agent<span class="w"> </span>codex
+</code></pre></div>
+<p><code>init</code> adds command files for the specified agent without touching the other agent's files or any <code>specs/</code>, <code>memory/</code>, or <code>terraform/</code> content. Both sets of command files coexist in the repo. Each person opens the project in their own agent and runs the same <code>/sap-iac.*</code> commands; the spec files they produce are identical regardless of which agent wrote them.</p>
+<h3 id="my-teammate-updated-the-cli-do-i-need-to-update-mine-too">My teammate updated the CLI. Do I need to update mine too?</h3>
+<p>Not immediately — each person's CLI version only affects the command files it installs. But the safest approach is to keep versions in sync. After updating, re-run <code>sap-iac init</code> to refresh the command files:</p>
+<div class="highlight"><pre><span></span><code>sap-iac<span class="w"> </span>init<span class="w"> </span>my-project<span class="w"> </span>--agent<span class="w"> </span>claude
+</code></pre></div>
+<p>This overwrites only the agent command files with the latest version. <code>specs/</code>, <code>memory/</code>, and <code>terraform/</code> are untouched. See <a href="../updating/">Updating</a> for the full update steps.</p>
+<h3 id="how-do-i-add-a-second-agent-to-a-project-that-is-already-set-up">How do I add a second agent to a project that is already set up?</h3>
+<p>Run <code>sap-iac init</code> again with the new agent:</p>
+<div class="highlight"><pre><span></span><code>sap-iac<span class="w"> </span>init<span class="w"> </span>my-project<span class="w"> </span>--agent<span class="w"> </span>codex
+</code></pre></div>
+<p>Or run it from inside the project directory and choose <strong>Add / update AI agent in current project</strong> from the interactive menu. Only the new agent's files are added; everything else is left unchanged.</p>
+<h3 id="my-teammate-set-up-governance-and-ran-the-scenario-i-need-to-pick-up-from-there-what-do-i-do">My teammate set up governance and ran the scenario. I need to pick up from there. What do I do?</h3>
+<p>Pull the latest changes from the shared repository so you have the current <code>specs/</code> and <code>memory/</code> files. Run <code>sap-iac init my-project --agent &lt;your-agent&gt;</code> to install your agent's command files if you have not already. Then run <code>/sap-iac.next</code> inside your agent — it will read the existing spec files and tell you exactly which command to run next.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../troubleshooting/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Troubleshooting">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Troubleshooting
+              </div>
+            </div>
+          </a>
+        
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © 2026 SAP SE or an SAP affiliate company. All rights reserved.
+    </div>
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.footer"], "search": "../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.af256bd8.min.js"></script>
+      
+    
+  </body>
+</html>
