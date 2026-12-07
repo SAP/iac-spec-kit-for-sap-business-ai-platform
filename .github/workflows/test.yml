@@ -15,7 +15,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
   build:
@@ -61,6 +60,9 @@ jobs:
       needs.test.result == 'success'
     name: SonarCloud
     needs: [test]
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     environment:
       name: btp
