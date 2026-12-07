@@ -21,18 +21,21 @@ After `sap-iac.scenario` and before `sap-iac.accounts`, when application source,
 
 - Detects all descriptors it finds (it does not stop at the first) and applies a precedence order — MTA › CAP › Cloud Foundry — recording disagreements as conflicts.
 - Treats Terraform as a co-equal input: it inspects every root `*.tf`/`*.tf.json` file (excluding `.terraform`, `.git`, and generated or vendored directories) without stopping at the first signal, follows local module `source` references up to a depth of 3, and records external (registry/git) module source and version while reporting that they were not inspected.
+- When Terraform code is analysed, writes a human-readable **`specs/terraform-snapshot.md`** (its own `sap-iac:tf-snapshot` markers, re-run-safe): a resource inventory, provider summary, module graph, variable/output inventory, state-backend detection, data sources, and an advisory **Potential conflicts** section when spec files already exist.
+- Derives Terraform **import identities** — from local state first, config second: if a `terraform.tfstate` / `terraform.tfstate.d/**` is present it reads the real resource IDs (confidence `observed`); otherwise it derives them from config attributes (confidence `inferred`); a **remote** backend is never accessed (a diagnostic is recorded and IDs are `unresolved`). Identities are written to both the snapshot and the `### Import identities` subsection of `specs/scenario.md` with `source = terraform`.
 - Discovers a **live SAP BTP landscape** read-only when selected: the global account / directory / subaccount hierarchy, regions and subaccount configuration, entitlements and quotas, service plans, service instances and subscriptions, users / role collections / role assignments, trust configuration and destinations, and the relationships between them — all within what the authenticated principal's permissions allow. It uses only documented read/list commands and read/list BTP MCP tools; it never logs in or changes anything.
+- For each readable live resource it also records a **Terraform import identity** — the target provider resource type, the resource's natural key, and the authoritative provider import-ID string — in the `### Import identities` subsection (`source = platform`). This is what `sap-iac.generate` uses in brownfield mode to adopt or reference the existing resources. `analyse` only *records* identities; it never imports anything itself.
 - Records each signal with five fields: evidence, observed value, confidence (`observed`, `inferred`, or `unresolved`), **source** (`platform`, `terraform`, or `app`), and downstream consumer.
-- Organises findings into five subsections — **Observed services**, **Observed security**, **Terraform architecture**, **Platform landscape**, and **Unresolved mappings and conflicts** — and omits any subsection whose table has no rows.
+- Organises findings into subsections — **Observed services**, **Observed security**, **Terraform architecture**, **Platform landscape**, **Import identities**, and **Unresolved mappings and conflicts** — and omits any subsection whose table has no rows.
 - Reports incomplete, inaccessible, or ambiguous information as actionable diagnostics — missing permissions, unsupported resource types, unresolved Terraform inputs, inaccessible remote/platform state — rather than inventing values.
 - Refuses a path that resolves outside the project root, stops when it finds no supported descriptor or `*.tf`/`*.tf.json` at the path, and — for the live platform — stops the platform branch (reporting that authentication is required) when no authenticated read/list route is available.
-- Produces a completion report listing analysed and skipped files, live-platform coverage and inaccessible scopes, findings, redactions, and conflicts.
+- Produces a completion report listing every written output (`specs/scenario.md` and, for Terraform analysis, `specs/terraform-snapshot.md`), live-platform coverage and inaccessible scopes, import-identity coverage (state-derived vs config-derived), findings, redactions, and conflicts.
 
 !!! warning "Secrets are never copied into the spec"
-    `analyse` redacts credentials, certificates, tokens, client secrets, service-binding credentials, and trust/destination secrets — from code **and** from live-platform read output — recording only that a piece of configuration exists and its type. It never pastes raw command output into the spec, and never invents values: anything it cannot determine is marked `unresolved`.
+    `analyse` redacts credentials, certificates, tokens, client secrets, service-binding credentials, and trust/destination secrets — from code, from live-platform read output, **and from Terraform state files** — recording only that a piece of configuration exists and its type. From a `.tfstate` it takes only resource IDs and non-secret identity attributes. It never pastes raw command output or raw state JSON into a spec, and never invents values: anything it cannot determine is marked `unresolved`.
 
 !!! note "Out of scope"
-    `analyse` never imports discovered resources into Terraform state or emits `terraform import` commands, never applies/modifies/deletes any BTP resource, and never auto-reconciles differences between the live platform and your Terraform — conflicts are recorded for you to resolve.
+    `analyse` never imports discovered resources into Terraform state, never runs `terraform import`, never applies/modifies/deletes any BTP resource, never modifies your existing Terraform, and never auto-reconciles differences — conflicts are recorded for you to resolve. It *records* import identities (and reads local state read-only to get real IDs), but emitting the `import`/`data` blocks that use them is [`sap-iac.generate`](generate.md)'s brownfield mode, and running `plan`/`apply` is always yours.
 
 ## Example
 
@@ -79,6 +82,18 @@ Choosing the live platform points `analyse` at your authenticated BTP CLI / BTP 
 | Trust configuration to IdP `acme-corp` (secret redacted) | `btp list security/trust` | observed | platform | sap-iac.security |
 | Role collections not accessible (missing permission) | `btp list security/role-collection` → denied | unresolved | platform | sap-iac.security |
 ```
+
+Alongside the landscape it records an **Import identities** table — the join `sap-iac.generate` uses in brownfield mode to emit an `import` or `data` block for each resource it can match (`Source` is `platform` here, or `terraform` when the identity came from Terraform code/state):
+
+```markdown
+### Import identities
+| Resource type | Natural key | Import ID | Source | Confidence |
+|---|---|---|---|---|
+| btp_subaccount | name=dev, region=eu10 | 00000000-1111-2222-3333-444444444444 | platform | observed |
+| btp_subaccount_entitlement | subaccount=dev, service=hana-cloud, plan=hana | 0000…,hana-cloud,hana | platform | observed |
+```
+
+Pointing `analyse` at existing **Terraform code** instead writes `specs/terraform-snapshot.md` (resource inventory, providers, modules, variables/outputs, backend, data sources, and advisory conflicts) and adds the same resources to the `### Import identities` subsection with `Source = terraform` — `observed` confidence when a local `.tfstate` supplied real IDs, `inferred` when they were derived from config.
 
 ## Related
 - Requires [`sap-iac.scenario`](scenario.md) to have run first.

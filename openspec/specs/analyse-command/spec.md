@@ -159,3 +159,116 @@ The command SHALL operate within a read-only safety boundary for all SAP BTP int
 - **WHEN** the command must select a global account before a read/list lookup
 - **THEN** it may run `btp target --global-account <subdomain>` solely as the prelude to read/list commands and runs no other state-changing command
 
+### Requirement: capture Terraform import identity for platform findings
+
+When discovering the live SAP BTP platform, the command SHALL capture, for each discovered resource it records, its Terraform **import identity**: the target provider resource type and the authoritative provider import-ID string for that resource. The import identity SHALL be recorded within the existing findings model — carrying evidence, confidence (`observed`, `inferred`, or `unresolved`), and source `platform` — and SHALL be gathered using only read/list lookups within the existing BTP read-only safety boundary. Import identity SHALL be captured only for `platform`-sourced findings; the command SHALL NOT fabricate an import ID for a resource it cannot read, recording it `unresolved` instead. The command SHALL NOT write any secret (credential, client secret, token, certificate, or service-binding credential) as part of an import identity.
+
+#### Scenario: platform resource records import identity
+- **WHEN** live-platform discovery records a readable resource (for example a subaccount, entitlement, subscription, service instance, trust configuration, or role collection)
+- **THEN** the finding also carries the resource's target provider resource type and its authoritative provider import-ID string, with source `platform` and a confidence level
+
+#### Scenario: unreadable resource has no fabricated import ID
+- **WHEN** a resource cannot be read because of insufficient permissions or an unsupported type
+- **THEN** the command records its import identity as `unresolved` and does not fabricate an import-ID string
+
+#### Scenario: import identity never leaks secrets
+- **WHEN** a resource's import identity would otherwise include a credential, token, certificate, or binding secret
+- **THEN** the command redacts the secret and records only the non-secret identity components needed for import
+
+### Requirement: record import identities in a machine-readable scenario subsection
+
+The command SHALL write captured import identities into a dedicated, machine-readable subsection of `specs/scenario.md` within the paired `<!-- sap-iac:analyse:begin -->` / `<!-- sap-iac:analyse:end -->` markers, so that `/sap-iac.generate` can consume them. The subsection SHALL present each identity as a row carrying at least: the provider resource type, the resource's natural key (the identifying attributes — including parent scope — that also appear in generated HCL), the import-ID string, the source (`platform`), and the confidence. On re-runs the command SHALL replace only the content between the markers and SHALL preserve all surrounding content, consistent with the existing in-place enrichment rule. Recording an import identity is an observation only and SHALL NOT be presented as approved desired state.
+
+#### Scenario: import identities written between markers
+- **WHEN** live-platform discovery captures one or more import identities
+- **THEN** they are written as rows in the dedicated import-identity subsection inside the `sap-iac:analyse` markers, each row carrying the provider resource type, natural key, import-ID string, source `platform`, and confidence
+
+#### Scenario: re-run preserves surrounding content
+- **WHEN** the command runs again on a scenario file that already contains the paired markers
+- **THEN** only the content between the markers is replaced and all content outside them is preserved
+
+#### Scenario: no platform discovery produces no import-identity subsection
+- **WHEN** the run analyses only application source or Terraform configuration and performs no live-platform discovery
+- **THEN** no import-identity subsection is written
+
+### Requirement: report import-identity coverage in completion report
+
+The command's completion report SHALL state its import-identity coverage: how many platform resources were captured with an import identity, and which discovered resources were left without one (with the reason — unreadable, unsupported type, or redacted-secret-only). The report SHALL make clear that captured import identities are observations for `/sap-iac.generate` to consume in brownfield mode, not an instruction to mutate the platform.
+
+#### Scenario: coverage reported
+- **WHEN** the analysis finishes after live-platform discovery
+- **THEN** the completion report states the number of import identities captured and lists resources left without one and why
+
+
+
+### Requirement: write a Terraform snapshot document
+
+When analysing existing Terraform code, the command SHALL produce — or update in place — `specs/terraform-snapshot.md`, using paired markers `<!-- sap-iac:tf-snapshot:begin -->` / `<!-- sap-iac:tf-snapshot:end -->`. On re-runs it SHALL replace only the content between the markers and SHALL preserve all surrounding content. The snapshot SHALL contain: a **resource inventory** (one row per managed resource: Terraform address, provider resource type, key identifying attributes each with `observed`/`inferred`/`unresolved` confidence, and whether an import ID can be derived and its value or `unresolved`); a **provider summary** (declared `required_providers`, version constraints, aliases); a **module graph** (local modules followed up to depth 3 with their inputs/outputs; external modules as source + version + "not inspected"); a **variable and output inventory** (each variable's type, description, `sensitive`, and whether a default is absent; each output's name and whether its value is computed or literal); a **state backend** section (detected type; see the remote-backend requirement); and a **data sources** section (each `data` block's type and label).
+
+#### Scenario: snapshot produced for a Terraform directory
+- **WHEN** the user runs analyse against a Terraform directory
+- **THEN** the command writes `specs/terraform-snapshot.md` containing the resource inventory, provider summary, module graph, variable/output inventory, state-backend detection, and data-source list
+
+#### Scenario: re-run preserves surrounding content
+- **WHEN** analyse runs again on an existing `specs/terraform-snapshot.md`
+- **THEN** only the content between the `sap-iac:tf-snapshot` markers is replaced and all surrounding content is preserved
+
+#### Scenario: snapshot listed as a written output
+- **WHEN** the analysis of Terraform code finishes
+- **THEN** the completion report lists `specs/terraform-snapshot.md` as a written output alongside `specs/scenario.md`
+
+### Requirement: derive import identities from Terraform state or config
+
+When analysing Terraform code, the command SHALL derive an import identity for each managed resource and record its confidence. If a local `terraform.tfstate` or `terraform.tfstate.d/**` file is present in the analysed directory, the command SHALL read it and record the provider-assigned resource ID with `observed` confidence. If no state file is present, the command SHALL attempt to derive the import ID from config attribute values and record it with `inferred` confidence. The command SHALL treat a state file as secret-bearing: it SHALL take only resource IDs and non-secret identity attributes from state and SHALL redact everything else.
+
+#### Scenario: state-derived import ID
+- **WHEN** a local `.tfstate` is present
+- **THEN** the import ID is taken from the actual resource ID in state and recorded with `observed` confidence
+
+#### Scenario: config-derived import ID
+- **WHEN** no state file is present
+- **THEN** the import ID is derived from config attributes where possible and recorded with `inferred` confidence
+
+#### Scenario: state secrets redacted
+- **WHEN** the command reads a state file
+- **THEN** it extracts only resource IDs and non-secret identity attributes and redacts all other values
+
+### Requirement: never access a remote state backend
+
+When a non-local (remote) state backend is detected, the command SHALL NOT attempt to access it. It SHALL record a diagnostic in the snapshot ("Remote state backend detected — state could not be read; import IDs may be inferred only") and SHALL mark affected import IDs `unresolved` rather than guessing.
+
+#### Scenario: remote backend diagnostic
+- **WHEN** analyse detects a remote state backend
+- **THEN** it records the remote-backend diagnostic, does not access the backend, and marks affected import IDs `unresolved`
+
+### Requirement: dual-write import identities with terraform source
+
+Import identities derived from Terraform SHALL be written to both `specs/terraform-snapshot.md` (human-readable) and the `### Import identities` subsection of `specs/scenario.md` (machine-readable, consumed by `/sap-iac.generate`). In the `scenario.md` subsection the `Source` column SHALL read `terraform` for these rows, and the confidence SHALL distinguish state-derived (`observed`) from config-derived (`inferred`) identities.
+
+#### Scenario: identity appears in both documents
+- **WHEN** an import identity is derived from Terraform
+- **THEN** it appears in the snapshot resource inventory and in the `scenario.md` `### Import identities` subsection with `Source = terraform`
+
+#### Scenario: confidence distinguishes state from config
+- **WHEN** import identities are recorded
+- **THEN** state-derived ones carry `observed` confidence and config-derived ones carry `inferred` confidence
+
+### Requirement: pre-screen conflicts between Terraform and existing specs
+
+When both `specs/terraform-snapshot.md` and spec files (for example `specs/landscape.md` or `specs/services.md`) exist, the command SHALL cross-reference discovered Terraform resources against those specs and populate a **Potential conflicts** section in the snapshot. Each conflict SHALL carry the existing Terraform address, the matching spec entry, a conflict type of `duplicate-create`, `attribute-mismatch`, or `plan-mismatch`, and a recommended action (`import` or `review`). Pre-screening SHALL be advisory only and SHALL NOT block analyse or any downstream command.
+
+#### Scenario: conflicts listed when both exist
+- **WHEN** a snapshot and spec files both exist and a spec entry matches a Terraform resource
+- **THEN** the snapshot's Potential conflicts section lists the TF address, spec entry, conflict type, and recommended action
+
+#### Scenario: pre-screening never blocks
+- **WHEN** conflicts are detected during pre-screening
+- **THEN** the command records them and continues without blocking analyse or downstream commands
+
+### Requirement: warn when the existing Terraform directory collides with the output path
+
+When an analysed Terraform directory resolves to the same path as the project's `terraform/` output directory, the command SHALL warn: "Your existing Terraform directory coincides with the spec-kit output path. Run analyse from a project root where `terraform/` is reserved for spec-kit output." — because `/sap-iac.generate` writes there and must never write into the user's existing configuration.
+
+#### Scenario: collision warning emitted
+- **WHEN** an analysed Terraform directory is the same path as `terraform/`
+- **THEN** the command emits the path-collision warning
