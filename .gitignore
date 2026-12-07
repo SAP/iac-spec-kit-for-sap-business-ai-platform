@@ -37,8 +37,8 @@ site/
 dist/
 
 # Local build artifacts
-sap-iac
-sap-iac-eval
+/sap-iac
+/sap-iac-eval
 
 # Editor/IDE
 # .idea/
