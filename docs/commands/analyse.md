@@ -84,17 +84,7 @@ Choosing the live platform points `analyse` at your authenticated BTP CLI / BTP 
 | Role collections not accessible (missing permission) | `btp list security/role-collection` → denied | unresolved | platform | sap-iac.security |
 ```
 
-Alongside the landscape it records an **Import identities** table — the join `sap-iac.generate` uses in brownfield mode to emit an `import` or `data` block for each resource it can match (`Source` is `platform` here, or `terraform` when the identity came from Terraform code/state):
-
-```markdown
-### Import identities
-| Resource type | Natural key | Import ID | Source | Confidence |
-|---|---|---|---|---|
-| btp_subaccount | name=dev, region=eu10 | 00000000-1111-2222-3333-444444444444 | platform | observed |
-| btp_subaccount_entitlement | subaccount=dev, service=hana-cloud, plan=hana | 0000…,hana-cloud,hana | platform | observed |
-```
-
-Pointing `analyse` at existing **Terraform code** instead writes `specs/terraform-snapshot.md` (resource inventory, providers, modules, variables/outputs, backend, data sources, and advisory conflicts) and adds the same resources to the `### Import identities` subsection with `Source = terraform` — `observed` confidence when a local `.tfstate` supplied real IDs, `inferred` when they were derived from config.
+Pointing `analyse` at existing **Terraform code** (Exporter output or pre-existing configuration) writes `specs/terraform-snapshot.md` — a resource inventory, providers, modules, variables/outputs, backend detection, data sources, and advisory conflicts against existing specs.
 
 ## Related
 - Requires [`sap-iac.scenario`](scenario.md) to have run first.

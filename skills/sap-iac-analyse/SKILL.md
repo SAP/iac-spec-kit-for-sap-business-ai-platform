@@ -1,6 +1,6 @@
 ---
 name: sap-iac-analyse
-description: Analyses application source code, Terraform code, or a live SAP BTP landscape (read-only) to extract infrastructure signals, writes a Terraform snapshot and import identities for brownfield onboarding, and enriches specs/scenario.md.
+description: Analyses application source code, Terraform code, or a live SAP BTP landscape (read-only) to extract infrastructure signals, writes a Terraform snapshot, and enriches specs/scenario.md.
 license: Apache-2.0
 metadata:
   author: SAP
@@ -89,9 +89,9 @@ When a read/list lookup is denied, unsupported, or returns a resource type you d
 
 Record provenance explicitly via **Source**; never leave it to be inferred from context. When the same resource is seen from more than one source, record both findings with their distinct sources rather than merging them. When sources **disagree** about a resource (e.g. the platform and Terraform report different regions), record the discrepancy under **Unresolved mappings and conflicts** with both observed values and their sources — do not silently prefer one. Reconciling platform against Terraform is out of scope for this command.
 
-**Phase 5 — Redact secrets**: Never write secrets into `specs/scenario.md`, `specs/terraform-snapshot.md`, or the completion report. For backend settings, provider credentials, destination credentials, certificates, tokens, `sensitive` variable defaults, or — from live-platform discovery — service-binding credentials, client secrets, and trust/identity-provider secrets, redact the value and report only that the configuration exists and its type. A **Terraform state file** (`terraform.tfstate` / `terraform.tfstate.d/**`) is secret-bearing: read it only to extract resource IDs and non-secret identity attributes, and never copy attribute values, outputs, or `sensitive` data out of it. Never paste raw read/list command output or raw state JSON into any spec or the report. An **import identity** must never carry a secret: record only the non-secret identity components needed to import the resource. If a resource's import ID would require a secret, mark its import identity `unresolved` instead.
+**Phase 5 — Redact secrets**: Never write secrets into `specs/scenario.md`, `specs/terraform-snapshot.md`, or the completion report. For backend settings, provider credentials, destination credentials, certificates, tokens, `sensitive` variable defaults, or — from live-platform discovery — service-binding credentials, client secrets, and trust/identity-provider secrets, redact the value and report only that the configuration exists and its type. Never paste raw read/list command output into any spec or the report.
 
-**Phase 6 — Enrich `specs/scenario.md`**: Write findings **only** between the paired markers below, under the `## Infrastructure Signals` heading. On re-runs, replace only the content between the markers and preserve everything outside them. **Never rewrite the whole file.** Render each subsection as a markdown table carrying an explicit **Source** column; omit a table with no rows. Platform-discovered services and roles go under **Observed services** / **Observed security** (distinguished by Source); structural topology that is neither a service nor a security finding — the account hierarchy, regions, subaccount config, trust, destinations — goes under **Platform landscape**. When import identities were captured from Terraform code/state (Exporter output), record them in the dedicated, machine-readable **Import identities** subsection so `/sap-iac.generate` can consume them; omit the subsection when no identity was captured. The detailed Terraform inventory itself goes to `specs/terraform-snapshot.md` (Phase 6b), **not** here — this subsection carries only the join-ready identity rows.
+**Phase 6 — Enrich `specs/scenario.md`**: Write findings **only** between the paired markers below, under the `## Infrastructure Signals` heading. On re-runs, replace only the content between the markers and preserve everything outside them. **Never rewrite the whole file.** Render each subsection as a markdown table carrying an explicit **Source** column; omit a table with no rows. Platform-discovered services and roles go under **Observed services** / **Observed security** (distinguished by Source); structural topology that is neither a service nor a security finding — the account hierarchy, regions, subaccount config, trust, destinations — goes under **Platform landscape**. The detailed Terraform inventory goes to `specs/terraform-snapshot.md` (Phase 6b), **not** here.
 
 ```md
 ## Infrastructure Signals
@@ -111,10 +111,6 @@ Record provenance explicitly via **Source**; never leave it to be inferred from 
 
 ### Platform landscape
 | Signal | Evidence | Confidence | Source | Downstream consumer |
-|---|---|---|---|---|
-
-### Import identities
-| Resource type | Natural key | Import ID | Source | Confidence |
 |---|---|---|---|---|
 
 ### Unresolved mappings and conflicts
@@ -169,7 +165,7 @@ The **Import ID** column mirrors the identity written to `scenario.md`: a state-
 
 **Phase 6c — Conflict pre-screening** (advisory; only when `specs/terraform-snapshot.md` and spec files such as `specs/landscape.md` / `specs/services.md` both exist): cross-reference discovered Terraform resources against those specs and populate the snapshot's **Potential conflicts** table. Classify each as `duplicate-create` (the spec would create a resource already in Terraform), `attribute-mismatch` (different key attributes), or `plan-mismatch` (service plan or region differs), with the existing TF address, the matching spec entry, and a recommended action (`import` or `review`). This is informational only — it never blocks `analyse` or any downstream command.
 
-**Phase 7 — Completion report**: Report analysed files, skipped files (with reason — excluded dir, external module, unreadable), live-platform coverage (which accounts/subaccounts and resource categories were discovered) and resources or scopes that could not be accessed (with the implicated permission), findings written, redactions performed, unresolved mappings and conflicts, and the recommended next command. List **every written output** — `specs/scenario.md` and, when Terraform code was analysed, `specs/terraform-snapshot.md`. When import identities were captured, also report **import-identity coverage**: how many resources were captured with an import identity, how many are state-derived (`observed`) vs config-derived (`inferred`), and which resources were left `unresolved` (with the reason — unreadable, unsupported type, remote backend, or secret-only). State plainly that import identities are observations for `/sap-iac.generate` to consume, not an instruction to change the platform or the user's Terraform.
+**Phase 7 — Completion report**: Report analysed files, skipped files (with reason — excluded dir, external module, unreadable), live-platform coverage (which accounts/subaccounts and resource categories were discovered) and resources or scopes that could not be accessed (with the implicated permission), findings written, redactions performed, unresolved mappings and conflicts, and the recommended next command. List **every written output** — `specs/scenario.md` and, when Terraform code was analysed, `specs/terraform-snapshot.md`.
 
 ## Tool preferences
 

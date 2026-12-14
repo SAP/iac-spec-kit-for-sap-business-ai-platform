@@ -18,7 +18,7 @@ func TestBrownfieldScratch(t *testing.T) {
 		if err != nil {
 			t.Fatalf("fixture case %d %q: %v", c.ID, c.Name, err)
 		}
-		os.RemoveAll(root)
+		_ = os.RemoveAll(root)
 	}
 	t.Logf("loaded %d cases, all fixtures materialized", len(s.Evals))
 }
