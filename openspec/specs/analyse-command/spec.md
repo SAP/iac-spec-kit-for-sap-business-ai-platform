@@ -159,13 +159,13 @@ The command SHALL operate within a read-only safety boundary for all SAP BTP int
 - **WHEN** the command must select a global account before a read/list lookup
 - **THEN** it may run `btp target --global-account <subdomain>` solely as the prelude to read/list commands and runs no other state-changing command
 
-### Requirement: capture Terraform import identity for platform findings
+### Requirement: capture Terraform import identity from Terraform code/state
 
-When discovering the live SAP BTP platform, the command SHALL capture, for each discovered resource it records, its Terraform **import identity**: the target provider resource type and the authoritative provider import-ID string for that resource. The import identity SHALL be recorded within the existing findings model — carrying evidence, confidence (`observed`, `inferred`, or `unresolved`), and source `platform` — and SHALL be gathered using only read/list lookups within the existing BTP read-only safety boundary. Import identity SHALL be captured only for `platform`-sourced findings; the command SHALL NOT fabricate an import ID for a resource it cannot read, recording it `unresolved` instead. The command SHALL NOT write any secret (credential, client secret, token, certificate, or service-binding credential) as part of an import identity.
+When analysing existing Terraform code (Exporter output or pre-existing configuration), the command SHALL derive, for each managed resource it records, its Terraform **import identity**: the target provider resource type and the authoritative provider import-ID string. Import identity SHALL be derived using local state first (read `terraform.tfstate` or `terraform.tfstate.d/**`), then config attributes where state is absent, and SHALL be recorded with confidence `observed` (state-derived) or `inferred` (config-derived). For a remote backend the command SHALL record the diagnostic and mark affected IDs `unresolved`. The command SHALL NOT fabricate an import ID for a resource it cannot determine, recording it `unresolved` instead. The command SHALL NOT write any secret (credential, client secret, token, certificate, or service-binding credential) as part of an import identity.
 
-#### Scenario: platform resource records import identity
-- **WHEN** live-platform discovery records a readable resource (for example a subaccount, entitlement, subscription, service instance, trust configuration, or role collection)
-- **THEN** the finding also carries the resource's target provider resource type and its authoritative provider import-ID string, with source `platform` and a confidence level
+#### Scenario: Terraform resource records import identity
+- **WHEN** the command analyses a Terraform directory and encounters a managed resource
+- **THEN** the finding also carries the resource's target provider resource type and its authoritative provider import-ID string with confidence `observed` (state-derived) or `inferred` (config-derived)
 
 #### Scenario: unreadable resource has no fabricated import ID
 - **WHEN** a resource cannot be read because of insufficient permissions or an unsupported type
@@ -177,27 +177,27 @@ When discovering the live SAP BTP platform, the command SHALL capture, for each 
 
 ### Requirement: record import identities in a machine-readable scenario subsection
 
-The command SHALL write captured import identities into a dedicated, machine-readable subsection of `specs/scenario.md` within the paired `<!-- sap-iac:analyse:begin -->` / `<!-- sap-iac:analyse:end -->` markers, so that `/sap-iac.generate` can consume them. The subsection SHALL present each identity as a row carrying at least: the provider resource type, the resource's natural key (the identifying attributes — including parent scope — that also appear in generated HCL), the import-ID string, the source (`platform`), and the confidence. On re-runs the command SHALL replace only the content between the markers and SHALL preserve all surrounding content, consistent with the existing in-place enrichment rule. Recording an import identity is an observation only and SHALL NOT be presented as approved desired state.
+The command SHALL write captured import identities into a dedicated, machine-readable subsection of `specs/scenario.md` within the paired `<!-- sap-iac:analyse:begin -->` / `<!-- sap-iac:analyse:end -->` markers, so that `/sap-iac.generate` can consume them. The subsection SHALL present each identity as a row carrying at least: the provider resource type, the resource's natural key (the identifying attributes — including parent scope — that also appear in generated HCL), the import-ID string, the source (`terraform`), and the confidence. On re-runs the command SHALL replace only the content between the markers and SHALL preserve all surrounding content, consistent with the existing in-place enrichment rule. Recording an import identity is an observation only and SHALL NOT be presented as approved desired state.
 
 #### Scenario: import identities written between markers
-- **WHEN** live-platform discovery captures one or more import identities
-- **THEN** they are written as rows in the dedicated import-identity subsection inside the `sap-iac:analyse` markers, each row carrying the provider resource type, natural key, import-ID string, source `platform`, and confidence
+- **WHEN** Terraform code analysis captures one or more import identities
+- **THEN** they are written as rows in the dedicated import-identity subsection inside the `sap-iac:analyse` markers, each row carrying the provider resource type, natural key, import-ID string, source `terraform`, and confidence
 
 #### Scenario: re-run preserves surrounding content
 - **WHEN** the command runs again on a scenario file that already contains the paired markers
 - **THEN** only the content between the markers is replaced and all content outside them is preserved
 
-#### Scenario: no platform discovery produces no import-identity subsection
-- **WHEN** the run analyses only application source or Terraform configuration and performs no live-platform discovery
+#### Scenario: no Terraform code produces no import-identity subsection
+- **WHEN** the run analyses only application source or live-platform discovery and no Terraform code is present
 - **THEN** no import-identity subsection is written
 
 ### Requirement: report import-identity coverage in completion report
 
-The command's completion report SHALL state its import-identity coverage: how many platform resources were captured with an import identity, and which discovered resources were left without one (with the reason — unreadable, unsupported type, or redacted-secret-only). The report SHALL make clear that captured import identities are observations for `/sap-iac.generate` to consume in brownfield mode, not an instruction to mutate the platform.
+The command's completion report SHALL state its import-identity coverage: how many Terraform resources were captured with an import identity, how many are state-derived (`observed`) vs config-derived (`inferred`), and which resources were left `unresolved` (with the reason — remote backend, variable-driven attribute, or secret-only). The report SHALL make clear that captured import identities are observations for `/sap-iac.generate` to consume in brownfield mode, not an instruction to mutate the platform.
 
 #### Scenario: coverage reported
-- **WHEN** the analysis finishes after live-platform discovery
-- **THEN** the completion report states the number of import identities captured and lists resources left without one and why
+- **WHEN** the analysis finishes after analysing Terraform code
+- **THEN** the completion report states the number of import identities captured, distinguishes `observed` from `inferred`, and lists resources left `unresolved` and why
 
 
 

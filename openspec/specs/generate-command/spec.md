@@ -582,20 +582,20 @@ The command SHALL offer a brownfield import mode that emits Terraform `import` b
 - **WHEN** import identities are present but the user declines import mode
 - **THEN** the command generates HCL without any `import` block and without a `required_version` bump introduced by this capability
 
-### Requirement: emit import blocks for matched resources only
+### Requirement: emit import blocks for matched EXISTING-TF resources only
 
-In brownfield import mode, after writing a resource's HCL the command SHALL emit a Terraform `import` block in the same configuration unit binding that resource's address to a discovered platform import ID, but only when exactly one import identity matches the resource by provider resource type **and** natural key (including parent scope). When zero identities match, or more than one matches, the command SHALL emit the resource **without** an import block and SHALL record it for the completion report. The command SHALL NOT emit an `import` block with a guessed, inferred, or ambiguous import ID.
+In brownfield import mode, for each EXISTING-TF resource where the user chose take-ownership, after writing the resource's HCL the command SHALL emit a Terraform `import` block in the same configuration unit binding that resource's address to the import ID from `specs/terraform-snapshot.md` / `### Import identities`, but only when exactly one identity matches by provider resource type **and** natural key (including parent scope). When zero identities match, or more than one matches, the command SHALL emit the resource **without** an import block and SHALL record it for the completion report. The command SHALL NOT emit an `import` block with a guessed or ambiguous import ID.
 
 #### Scenario: unique match emits import block
-- **WHEN** a generated resource has exactly one matching platform import identity by resource type and natural key
-- **THEN** the command emits `import { to = <resource address>  id = "<platform import id>" }` in the same configuration unit as the resource
+- **WHEN** a generated resource has exactly one matching Terraform import identity by resource type and natural key and the user chose take-ownership
+- **THEN** the command emits `import { to = <resource address>  id = "<import id>" }` in the same configuration unit as the resource
 
 #### Scenario: no match emits resource without import block
-- **WHEN** a generated resource has no matching platform import identity
+- **WHEN** a generated resource has no matching Terraform import identity
 - **THEN** the command emits the resource with no `import` block and records it as unmatched for the completion report
 
 #### Scenario: ambiguous match is never guessed
-- **WHEN** more than one platform import identity matches a generated resource
+- **WHEN** more than one Terraform import identity matches a generated resource
 - **THEN** the command emits the resource with no `import` block, records the ambiguity for the completion report, and does not choose one identity
 
 ### Requirement: source import-ID format authoritatively
@@ -655,9 +655,9 @@ When `specs/scenario.md` or `specs/terraform-snapshot.md` records one or more ex
 - **WHEN** generation runs with an existing-Terraform directory recorded
 - **THEN** the command writes only inside `terraform/`, never into the user's directory, and the report confirms the user's directory was not modified
 
-### Requirement: classify each resource as NEW, EXISTING-PLATFORM, or EXISTING-TF
+### Requirement: classify each resource as NEW or EXISTING-TF
 
-When `specs/scenario.md` contains an `### Import identities` subsection with at least one row (equivalently a `specs/terraform-snapshot.md` with identities), the command SHALL enter conflict-aware mode automatically and SHALL ask once — after the stage-filter and auth prompts, before writing any file — whether to adopt/reference existing resources. Before writing HCL for each resource it SHALL classify it by matching provider resource type and natural key: **NEW** (no match → greenfield create), **EXISTING-PLATFORM** (matches an identity with `Source = platform` → import block), or **EXISTING-TF** (matches the snapshot with `Source = terraform` → take-ownership or reference-only). The command SHALL NOT silently emit a managed resource that conflicts with an existing one, and SHALL treat a snapshot resource recorded `unresolved` as a potential conflict to ask about rather than assume NEW. When no identities are present the command SHALL NOT ask and SHALL generate identical output to a greenfield run.
+When `specs/scenario.md` contains an `### Import identities` subsection with at least one row (equivalently a `specs/terraform-snapshot.md` with identities), the command SHALL enter conflict-aware mode automatically and SHALL ask once — after the stage-filter and auth prompts, before writing any file — whether to adopt/reference existing resources. Before writing HCL for each resource it SHALL classify it by matching provider resource type and natural key: **NEW** (no match → greenfield create) or **EXISTING-TF** (matches the snapshot with `Source = terraform` → take-ownership or reference-only). The command SHALL NOT silently emit a managed resource that conflicts with an existing one, and SHALL treat a snapshot resource recorded `unresolved` as a potential conflict to ask about rather than assume NEW. When no identities are present the command SHALL NOT ask and SHALL generate identical output to a greenfield run.
 
 #### Scenario: conflict-aware mode auto-activates
 - **WHEN** `specs/scenario.md` carries an `### Import identities` subsection with at least one row
@@ -665,7 +665,7 @@ When `specs/scenario.md` contains an `### Import identities` subsection with at 
 
 #### Scenario: resource classified before writing
 - **WHEN** the command is about to write a resource in conflict-aware mode
-- **THEN** it classifies the resource NEW, EXISTING-PLATFORM, or EXISTING-TF before emitting HCL
+- **THEN** it classifies the resource NEW or EXISTING-TF before emitting HCL
 
 #### Scenario: greenfield output unchanged without identities
 - **WHEN** no `### Import identities` subsection and no snapshot are present
