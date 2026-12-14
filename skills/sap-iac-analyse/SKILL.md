@@ -61,14 +61,7 @@ Before analysing, check these and report (do not silently proceed) if any hold:
 - **backend** — the backend type; for a local backend, whether a `terraform.tfstate` or `terraform.tfstate.d/**` file is present; for a remote backend, the type only (endpoint and credentials redacted)
 - **resource inventory** — for every *managed* resource, its Terraform **address** (`<module path>.<type>.<name>`, e.g. `module.accounts.btp_subaccount.dev`), its provider resource type, and its **key identifying attributes** (incl. parent scope — e.g. subaccount `name`+`region`; entitlement `service_name`+`plan_name`+subaccount), each attribute carrying its own `observed`/`inferred`/`unresolved` confidence. Record a resource whose identity cannot be determined from configuration alone (`for_each`/`count` over a variable, module-instanced with indeterminate keys) as `unresolved` rather than guessing.
 
-**Import identity from Terraform — state first, config second:** for each managed resource derive a Terraform import identity and record its confidence:
-- **Local state present** — if a `terraform.tfstate` or `terraform.tfstate.d/**` file exists in the analysed directory, read it and take the provider-assigned resource **ID** from state. Record it with **`observed`** confidence.
-- **No state** — derive the ID from config attribute values where possible (e.g. a `subaccount_id` attribute, or a composite key). Record it with **`inferred`** confidence.
-- **Remote backend** — do **not** attempt to access it. Record the diagnostic "Remote state backend detected — state could not be read; import IDs may be inferred only" and mark affected IDs `unresolved`.
-
-Treat a state file as **secret-bearing** (see Phase 5): take from it only resource IDs and non-secret identity attributes; never copy attribute values, outputs, or `sensitive` data out of state.
-
-Write the resource inventory, provider/module/variable/output/backend/data-source summaries, and any conflict pre-screening to `specs/terraform-snapshot.md` (Phase 6b). Write the import identities to **both** that snapshot and the `### Import identities` subsection of `specs/scenario.md` (with `Source` = `terraform`), so `/sap-iac.generate` can consume them.
+Write the resource inventory, provider/module/variable/output/backend/data-source summaries, and any conflict pre-screening to `specs/terraform-snapshot.md` (Phase 6b). The Terraform code is sufficient to derive the specification — do not read `terraform.tfstate` or any remote state, and do not perform live BTP lookups to obtain import identities.
 
 *Live SAP BTP platform* — discover the landscape using **only read/list lookups** (see *BTP operation safety boundary*). Scope to the user's chosen global account/subaccount when given. Discover, to the extent the authenticated principal's permissions allow, and **do not stop at the first result**:
 
