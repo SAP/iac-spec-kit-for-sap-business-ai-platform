@@ -124,23 +124,31 @@ sap-iac init my-project --agent codex
 
 ### My teammate updated the CLI. Do I need to update mine too?
 
-Not immediately — each person's CLI version only affects the command files it installs. But the safest approach is to keep versions in sync. After updating, re-run `sap-iac init` to refresh the command files:
+Not immediately — each person's CLI version only affects the command files it installs. But the safest approach is to keep versions in sync. After updating, run `sap-iac update` from inside the project to refresh the command files:
 
 ```sh
-sap-iac init my-project --agent claude
+cd my-project
+sap-iac update --agent claude
 ```
 
-This overwrites only the agent command files with the latest version. `specs/`, `memory/`, and `terraform/` are untouched. See [Updating](updating.md) for the full update steps.
+This overwrites only the agent command files with the latest version and reports what changed. `specs/`, `memory/`, and `terraform/` are untouched. See [Updating](updating.md) for the full update steps.
 
 ### How do I add a second agent to a project that is already set up?
 
-Run `sap-iac init` again with the new agent:
+Run `sap-iac update` from inside the project with the new agent:
+
+```sh
+cd my-project
+sap-iac update --agent codex
+```
+
+Or run `sap-iac init` from the parent directory:
 
 ```sh
 sap-iac init my-project --agent codex
 ```
 
-Or run it from inside the project directory and choose **Add / update AI agent in current project** from the interactive menu. Only the new agent's files are added; everything else is left unchanged.
+Only the new agent's files are added; everything else is left unchanged.
 
 ### My teammate set up governance and ran the scenario. I need to pick up from there. What do I do?
 

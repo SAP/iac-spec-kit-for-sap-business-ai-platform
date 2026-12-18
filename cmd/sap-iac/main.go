@@ -24,6 +24,7 @@ func rootCmd() *cobra.Command {
 	}
 	root.AddCommand(initCmd())
 	root.AddCommand(catalogueCmd())
+	root.AddCommand(updateCmd())
 	root.AddCommand(versionCmd())
 	return root
 }
