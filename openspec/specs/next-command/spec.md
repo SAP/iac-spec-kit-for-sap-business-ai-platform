@@ -81,3 +81,24 @@ The command SHALL NOT invoke any BTP CLI command or BTP MCP tool. It inspects on
 #### Scenario: offline execution
 - **WHEN** the command runs with no network access and no BTP credentials
 - **THEN** it completes successfully and produces a recommendation based solely on local file state
+
+
+### Requirement: recognise the Terraform snapshot as an informational marker
+
+The command SHALL check for `specs/terraform-snapshot.md` as an informational, non-gating marker produced by `/sap-iac.analyse` when run against existing Terraform code. Its presence SHALL NOT change which command is recommended next; it SHALL only indicate that `/sap-iac.generate` will run in conflict-aware mode. When present, the command SHALL show it in the state summary and append "Conflict-aware mode — existing Terraform code detected" to the `/sap-iac.generate` recommendation.
+
+#### Scenario: snapshot shown as informational
+- **WHEN** `specs/terraform-snapshot.md` exists
+- **THEN** the state summary shows it as an informational marker and the recommendation is unchanged except that the generate step is annotated "Conflict-aware mode — existing Terraform code detected"
+
+#### Scenario: recommendation order unaffected by snapshot
+- **WHEN** `specs/terraform-snapshot.md` exists
+- **THEN** the next recommended command is still determined solely by the existing gating-file checks
+
+### Requirement: describe the existing-Terraform brownfield branch
+
+The command's flow overview SHALL describe the existing-Terraform-code brownfield branch: `/sap-iac.analyse` runs after `/sap-iac.scenario` to produce `specs/terraform-snapshot.md`, the normal flow continues, and `/sap-iac.generate` runs in conflict-aware mode. This description SHALL NOT alter the file-existence-driven recommendation logic.
+
+#### Scenario: brownfield branch documented
+- **WHEN** a user reads the flow overview
+- **THEN** it shows the existing-Terraform-code branch through analyse and the conflict-aware generate step without changing the recommendation rules

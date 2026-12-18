@@ -1,10 +1,10 @@
 ---
 name: sap-iac-next
-description: Inspects local project state and recommends the next command in the SAP IaC greenfield flow.
+description: Inspects local project state and recommends the next command in the SAP IaC flow (greenfield or conflict-aware brownfield).
 license: Apache-2.0
 metadata:
   author: SAP
-  version: "1.1"
+  version: "1.3"
 ---
 
 # SAP IaC — Next
@@ -31,6 +31,18 @@ The greenfield flow in dependency order:
   → /sap-iac.design → /sap-iac.generate
 ```
 
+**Brownfield.** When an existing BTP account or existing Terraform code is being adopted, run `/sap-iac.analyse` right after `/sap-iac.scenario`, then follow the same flow; `/sap-iac.generate` runs in conflict-aware mode at the end. The existing-Terraform-code path branches like this:
+
+```
+/sap-iac.govern → /sap-iac.scenario
+  → [existing TF] /sap-iac.analyse (Terraform code path → specs/terraform-snapshot.md)
+  → /sap-iac.accounts → /sap-iac.services → /sap-iac.security
+  → /sap-iac.connectivity → /sap-iac.tasks → /sap-iac.design
+  → /sap-iac.generate (conflict-aware mode)
+```
+
+This does not change the recommendations below, which are driven only by local file existence; the presence of `specs/terraform-snapshot.md` only annotates the `/sap-iac.generate` step as conflict-aware.
+
 ## Workflow
 
 ### Step 1 — Locate project root
@@ -55,6 +67,8 @@ Check for the existence of each of the following, in order:
 | 8 | `specs/state-architecture.md` | `/sap-iac.design` |
 | 9 | `terraform/**/*.tf` (any file) | `/sap-iac.generate` |
 
+Also check, as an **informational** (non-gating) marker: `specs/terraform-snapshot.md` (produced by `/sap-iac.analyse` when run against existing Terraform code). Its presence does not change which command is recommended next — it only flags that `/sap-iac.generate` will run in conflict-aware mode.
+
 ### Step 3 — Determine recommendation
 
 Apply the following decision table (first matching rule wins):
@@ -69,7 +83,7 @@ Apply the following decision table (first matching rule wins):
 | `specs/tasks.md` missing and `specs/connectivity.md` missing | **Run `/sap-iac.connectivity`** — define destinations and certificates. |
 | `specs/tasks.md` missing and `specs/connectivity.md` exists | **Run `/sap-iac.tasks`** — build a dependency-ordered execution plan. |
 | `specs/state-architecture.md` missing | **Run `/sap-iac.design`** — guide the state-chunking architecture and plan the Terraform file and module layout. |
-| `terraform/**/*.tf` missing | **Run `/sap-iac.generate`** — write and validate the Terraform HCL. |
+| `terraform/**/*.tf` missing | **Run `/sap-iac.generate`** — write and validate the Terraform HCL. When `specs/terraform-snapshot.md` exists, append: "**Conflict-aware mode** — existing Terraform code detected." |
 | `terraform/**/*.tf` exists | **Done** — Terraform code is in `terraform/`. Review, commit, and apply. |
 
 ### Step 4 — Output
@@ -88,8 +102,9 @@ SAP IaC — Project State
 ✗ specs/tasks.md
 ✗ specs/state-architecture.md
 ✗ terraform/**/*.tf
+ℹ specs/terraform-snapshot.md (existing Terraform detected — generate will be conflict-aware)
 
 Next: /sap-iac.services — resolve which BTP services each subaccount needs.
 ```
 
-Use `✓` for files that exist and `✗` for files that do not. Always print all nine rows so the user can see their full position in the flow.
+Use `✓` for files that exist and `✗` for files that do not. Always print all nine numbered rows so the user can see their full position in the flow. Print the `ℹ specs/terraform-snapshot.md` line only when that file exists; omit it otherwise.
