@@ -626,6 +626,94 @@ func runGitOutput(t *testing.T, dir string, args ...string) (string, error) {
 	out, err := cmd.Output()
 	return string(out), err
 }
+func TestUpdateGeminiReportsCurrentOnRerun(t *testing.T) {
+	dir := t.TempDir()
+	agents := []Agent{KnownAgents["gemini"]}
+
+	// First install: all files are new → all updated, none current.
+	r1, err := Update(dir, skills.Commands, agents)
+	if err != nil {
+		t.Fatalf("first Update(gemini): %v", err)
+	}
+	if len(r1.Updated) == 0 {
+		t.Error("first Update(gemini): expected Updated to be non-empty")
+	}
+	if len(r1.Current) != 0 {
+		t.Errorf("first Update(gemini): expected Current empty, got %v", r1.Current)
+	}
+
+	// Second install: nothing changed → all current, none updated.
+	r2, err := Update(dir, skills.Commands, agents)
+	if err != nil {
+		t.Fatalf("second Update(gemini): %v", err)
+	}
+	if len(r2.Updated) != 0 {
+		t.Errorf("second Update(gemini): expected Updated empty, got %v", r2.Updated)
+	}
+	if len(r2.Current) == 0 {
+		t.Error("second Update(gemini): expected Current to be non-empty")
+	}
+}
+
+func TestUpdateReportsChangedAndCurrent(t *testing.T) {
+	dir := t.TempDir()
+	agents := []Agent{KnownAgents["claude"]}
+
+	// First install: all files are new → all updated, none current.
+	r1, err := Update(dir, skills.Commands, agents)
+	if err != nil {
+		t.Fatalf("first Update: %v", err)
+	}
+	if len(r1.Updated) == 0 {
+		t.Error("first Update: expected Updated to be non-empty")
+	}
+	if len(r1.Current) != 0 {
+		t.Errorf("first Update: expected Current empty, got %v", r1.Current)
+	}
+
+	// Second install: content unchanged → all current, none updated.
+	r2, err := Update(dir, skills.Commands, agents)
+	if err != nil {
+		t.Fatalf("second Update: %v", err)
+	}
+	if len(r2.Updated) != 0 {
+		t.Errorf("second Update: expected Updated empty, got %v", r2.Updated)
+	}
+	if len(r2.Current) == 0 {
+		t.Error("second Update: expected Current to be non-empty")
+	}
+}
+
+func TestUpdateReportsModifiedFile(t *testing.T) {
+	dir := t.TempDir()
+	agents := []Agent{KnownAgents["claude"]}
+
+	// Initial install.
+	if _, err := Update(dir, skills.Commands, agents); err != nil {
+		t.Fatalf("initial Update: %v", err)
+	}
+
+	// Corrupt one on-disk file.
+	target := filepath.Join(dir, KnownAgents["claude"].Dir, "sap-iac.govern.md")
+	if err := os.WriteFile(target, []byte("# corrupted\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	r, err := Update(dir, skills.Commands, agents)
+	if err != nil {
+		t.Fatalf("Update after corruption: %v", err)
+	}
+	found := false
+	for _, p := range r.Updated {
+		if strings.HasSuffix(p, "sap-iac.govern.md") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("corrupted file not in Updated: %v", r.Updated)
+	}
+}
+
 func TestWriteGlobalAccountSubdomain(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.Mkdir(filepath.Join(dir, "memory"), 0o755); err != nil {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -114,6 +115,53 @@ func printSuccess(w io.Writer, name string, agentIDs []string, mode scaffold.Mod
 }
 
 type stepRow struct{ step, cmd, desc string }
+
+// PrintUpdateSuccess prints the post-update summary to stdout.
+func PrintUpdateSuccess(result scaffold.UpdateResult, agentIDs []string) {
+	printUpdateSuccess(os.Stdout, result, agentIDs)
+}
+
+func printUpdateSuccess(w io.Writer, result scaffold.UpdateResult, agentIDs []string) {
+	var sb strings.Builder
+
+	sb.WriteString("\n")
+	sb.WriteString(checkLine.Render(successMark + "  " + strings.Join(agentIDs, ", ") + " configured"))
+	sb.WriteString("\n\n")
+
+	var body strings.Builder
+
+	nUpdated := len(result.Updated)
+	nCurrent := len(result.Current)
+
+	if nUpdated == 0 {
+		body.WriteString(headingStyle.Render("Already up to date"))
+		body.WriteString("\n")
+	} else {
+		summary := fmt.Sprintf("%d updated, %d already up to date", nUpdated, nCurrent)
+		body.WriteString(headingStyle.Render(summary))
+		body.WriteString("\n\n")
+
+		body.WriteString(sectionTitle.Render("Updated"))
+		body.WriteString("\n")
+		for _, p := range result.Updated {
+			fmt.Fprintf(&body, "  %s %s\n", stepStyle.Render("·"), filepath.Base(p))
+		}
+
+		if nCurrent > 0 {
+			body.WriteString("\n")
+			body.WriteString(sectionTitle.Render("Already up to date"))
+			body.WriteString("\n")
+			for _, p := range result.Current {
+				fmt.Fprintf(&body, "  %s %s\n", stepStyle.Render("·"), filepath.Base(p))
+			}
+		}
+	}
+
+	sb.WriteString(panel.Render(body.String()))
+	sb.WriteString("\n\n")
+
+	_, _ = fmt.Fprint(w, sb.String())
+}
 
 func section(b *strings.Builder, title string, rows []stepRow) {
 	fmt.Fprintf(b, "%s\n\n", sectionTitle.Render(title))

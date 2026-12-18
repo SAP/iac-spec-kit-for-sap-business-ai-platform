@@ -81,6 +81,19 @@ func TestGeminiInitNamedProjectRefresh(t *testing.T) {
 	}
 }
 
+func TestUpdateCommandRegistered(t *testing.T) {
+	root := rootCmd()
+	found := false
+	for _, sub := range root.Commands() {
+		if sub.Name() == "update" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("'update' subcommand not registered on rootCmd")
+	}
+}
+
 func TestExistingDirIntent(t *testing.T) {
 	dir := t.TempDir()
 	if got := initflow.ResolveExistingDir(dir); got.Mode != scaffold.ModeAdopt {
