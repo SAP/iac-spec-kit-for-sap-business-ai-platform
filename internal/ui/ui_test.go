@@ -68,7 +68,8 @@ func TestPrintSuccessContainsName(t *testing.T) {
 
 func TestPrintUpdateSuccessWithChanges(t *testing.T) {
 	result := scaffold.UpdateResult{
-		Updated: []string{".claude/commands/sap-iac.govern.md", ".claude/commands/sap-iac.generate.md"},
+		Added:   []string{".claude/commands/sap-iac.govern.md"},
+		Updated: []string{".claude/commands/sap-iac.generate.md"},
 		Current: []string{".claude/commands/sap-iac.scenario.md"},
 	}
 	var buf strings.Builder
@@ -78,14 +79,20 @@ func TestPrintUpdateSuccessWithChanges(t *testing.T) {
 	if !strings.Contains(out, "claude") {
 		t.Error("output missing agent ID")
 	}
-	if !strings.Contains(out, "2 updated") {
-		t.Errorf("output missing update count: %s", out)
+	if !strings.Contains(out, "1 added") {
+		t.Errorf("output missing added count: %s", out)
 	}
-	if !strings.Contains(out, "1 already") {
-		t.Errorf("output missing current count: %s", out)
+	if !strings.Contains(out, "1 updated") {
+		t.Errorf("output missing updated count: %s", out)
 	}
-	if !strings.Contains(out, "sap-iac.govern.md") {
-		t.Error("output missing updated filename")
+	if !strings.Contains(out, ".claude/commands/sap-iac.govern.md") {
+		t.Error("output missing added file path")
+	}
+	if !strings.Contains(out, ".claude/commands/sap-iac.generate.md") {
+		t.Error("output missing updated file path")
+	}
+	if strings.Contains(out, "sap-iac.scenario.md") {
+		t.Error("current files should not appear in output")
 	}
 }
 

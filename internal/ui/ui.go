@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -130,30 +129,28 @@ func printUpdateSuccess(w io.Writer, result scaffold.UpdateResult, agentIDs []st
 
 	var body strings.Builder
 
+	nAdded := len(result.Added)
 	nUpdated := len(result.Updated)
-	nCurrent := len(result.Current)
 
-	if nUpdated == 0 {
+	if nAdded == 0 && nUpdated == 0 {
 		body.WriteString(headingStyle.Render("Already up to date"))
 		body.WriteString("\n")
 	} else {
-		summary := fmt.Sprintf("%d updated, %d already up to date", nUpdated, nCurrent)
-		body.WriteString(headingStyle.Render(summary))
-		body.WriteString("\n\n")
-
-		body.WriteString(sectionTitle.Render("Updated"))
-		body.WriteString("\n")
-		for _, p := range result.Updated {
-			fmt.Fprintf(&body, "  %s %s\n", stepStyle.Render("·"), filepath.Base(p))
+		parts := []string{}
+		if nAdded > 0 {
+			parts = append(parts, fmt.Sprintf("%d added", nAdded))
 		}
-
-		if nCurrent > 0 {
-			body.WriteString("\n")
-			body.WriteString(sectionTitle.Render("Already up to date"))
-			body.WriteString("\n")
-			for _, p := range result.Current {
-				fmt.Fprintf(&body, "  %s %s\n", stepStyle.Render("·"), filepath.Base(p))
-			}
+		if nUpdated > 0 {
+			parts = append(parts, fmt.Sprintf("%d updated", nUpdated))
+		}
+		parts = append(parts, fmt.Sprintf("%d already up to date", len(result.Current)))
+		body.WriteString(headingStyle.Render(strings.Join(parts, ", ")))
+		body.WriteString("\n\n")
+		for _, p := range result.Added {
+			fmt.Fprintf(&body, "  %s %s\n", stepStyle.Render("+"), p)
+		}
+		for _, p := range result.Updated {
+			fmt.Fprintf(&body, "  %s %s\n", stepStyle.Render("·"), p)
 		}
 	}
 

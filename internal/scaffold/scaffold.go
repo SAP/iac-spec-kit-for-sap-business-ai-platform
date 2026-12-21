@@ -32,6 +32,7 @@ const (
 
 // UpdateResult holds the per-file outcome of an Update run.
 type UpdateResult struct {
+	Added   []string // relative paths of files that did not exist before
 	Updated []string // relative paths of files whose content changed
 	Current []string // relative paths of files already up to date
 }
@@ -322,7 +323,11 @@ func copyCommandsForAgentWithResult(projectDir string, commands embed.FS, agent 
 		if err := os.WriteFile(dest, data, 0o644); err != nil {
 			return fmt.Errorf("write %s: %w", dest, err)
 		}
-		result.Updated = append(result.Updated, rel)
+		if os.IsNotExist(readErr) {
+			result.Added = append(result.Added, rel)
+		} else {
+			result.Updated = append(result.Updated, rel)
+		}
 		return nil
 	})
 	return result, err
@@ -346,6 +351,7 @@ func Update(dir string, commands embed.FS, agents []Agent) (UpdateResult, error)
 		if err != nil {
 			return UpdateResult{}, err
 		}
+		combined.Added = append(combined.Added, r.Added...)
 		combined.Updated = append(combined.Updated, r.Updated...)
 		combined.Current = append(combined.Current, r.Current...)
 	}

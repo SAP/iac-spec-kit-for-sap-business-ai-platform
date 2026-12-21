@@ -129,7 +129,11 @@ func writeGeminiFileWithResult(projectDir, dest string, data []byte, result *Upd
 	if err := os.WriteFile(dest, data, 0o644); err != nil {
 		return fmt.Errorf("write %s: %w", dest, err)
 	}
-	result.Updated = append(result.Updated, rel)
+	if os.IsNotExist(readErr) {
+		result.Added = append(result.Added, rel)
+	} else {
+		result.Updated = append(result.Updated, rel)
+	}
 	return nil
 }
 

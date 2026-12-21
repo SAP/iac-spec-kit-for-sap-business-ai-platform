@@ -630,25 +630,25 @@ func TestUpdateGeminiReportsCurrentOnRerun(t *testing.T) {
 	dir := t.TempDir()
 	agents := []Agent{KnownAgents["gemini"]}
 
-	// First install: all files are new → all updated, none current.
+	// First install: all files are new → all added, none current.
 	r1, err := Update(dir, skills.Commands, agents)
 	if err != nil {
 		t.Fatalf("first Update(gemini): %v", err)
 	}
-	if len(r1.Updated) == 0 {
-		t.Error("first Update(gemini): expected Updated to be non-empty")
+	if len(r1.Added) == 0 {
+		t.Error("first Update(gemini): expected Added to be non-empty")
 	}
 	if len(r1.Current) != 0 {
 		t.Errorf("first Update(gemini): expected Current empty, got %v", r1.Current)
 	}
 
-	// Second install: nothing changed → all current, none updated.
+	// Second install: nothing changed → all current, none added or updated.
 	r2, err := Update(dir, skills.Commands, agents)
 	if err != nil {
 		t.Fatalf("second Update(gemini): %v", err)
 	}
-	if len(r2.Updated) != 0 {
-		t.Errorf("second Update(gemini): expected Updated empty, got %v", r2.Updated)
+	if len(r2.Added) != 0 || len(r2.Updated) != 0 {
+		t.Errorf("second Update(gemini): expected Added/Updated empty, got added=%v updated=%v", r2.Added, r2.Updated)
 	}
 	if len(r2.Current) == 0 {
 		t.Error("second Update(gemini): expected Current to be non-empty")
@@ -659,25 +659,28 @@ func TestUpdateReportsChangedAndCurrent(t *testing.T) {
 	dir := t.TempDir()
 	agents := []Agent{KnownAgents["claude"]}
 
-	// First install: all files are new → all updated, none current.
+	// First install: all files are new → all added, none current.
 	r1, err := Update(dir, skills.Commands, agents)
 	if err != nil {
 		t.Fatalf("first Update: %v", err)
 	}
-	if len(r1.Updated) == 0 {
-		t.Error("first Update: expected Updated to be non-empty")
+	if len(r1.Added) == 0 {
+		t.Error("first Update: expected Added to be non-empty")
+	}
+	if len(r1.Updated) != 0 {
+		t.Errorf("first Update: expected Updated empty on first install, got %v", r1.Updated)
 	}
 	if len(r1.Current) != 0 {
 		t.Errorf("first Update: expected Current empty, got %v", r1.Current)
 	}
 
-	// Second install: content unchanged → all current, none updated.
+	// Second install: content unchanged → all current, none added or updated.
 	r2, err := Update(dir, skills.Commands, agents)
 	if err != nil {
 		t.Fatalf("second Update: %v", err)
 	}
-	if len(r2.Updated) != 0 {
-		t.Errorf("second Update: expected Updated empty, got %v", r2.Updated)
+	if len(r2.Added) != 0 || len(r2.Updated) != 0 {
+		t.Errorf("second Update: expected Added/Updated empty, got added=%v updated=%v", r2.Added, r2.Updated)
 	}
 	if len(r2.Current) == 0 {
 		t.Error("second Update: expected Current to be non-empty")
