@@ -1,6 +1,7 @@
 package scaffold
 
 import (
+	"bytes"
 	"fmt"
 	"io/fs"
 	"os"
@@ -108,4 +109,86 @@ func writeGeminiFile(dest string, data []byte) error {
 		return fmt.Errorf("write %s: %w", dest, err)
 	}
 	return nil
+}
+
+// writeGeminiFileWithResult writes dest only when content differs, appending
+// the relative path to result.Updated or result.Current accordingly.
+func writeGeminiFileWithResult(projectDir, dest string, data []byte, result *UpdateResult) error {
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return fmt.Errorf("create Gemini directory: %w", err)
+	}
+	rel, err := filepath.Rel(projectDir, dest)
+	if err != nil {
+		rel = dest // fallback: use full path
+	}
+	existing, readErr := os.ReadFile(dest)
+	if readErr == nil && bytes.Equal(existing, data) {
+		result.Current = append(result.Current, rel)
+		return nil
+	}
+	if err := os.WriteFile(dest, data, 0o644); err != nil {
+		return fmt.Errorf("write %s: %w", dest, err)
+	}
+	if os.IsNotExist(readErr) {
+		result.Added = append(result.Added, rel)
+	} else {
+		result.Updated = append(result.Updated, rel)
+	}
+	return nil
+}
+
+// installGeminiWithResult is like installGemini but returns an UpdateResult
+// reporting which files changed and which were already current.
+func installGeminiWithResult(projectDir string, commands fs.FS, agent Agent) (UpdateResult, error) {
+	var result UpdateResult
+	entries, err := fs.ReadDir(commands, ".")
+	if err != nil {
+		return result, fmt.Errorf("list embedded skills: %w", err)
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), "sap-iac-") {
+			continue
+		}
+		skillName := entry.Name()
+		data, err := fs.ReadFile(commands, path.Join(skillName, "SKILL.md"))
+		if err != nil {
+			return result, fmt.Errorf("read embedded %s: %w", skillName, err)
+		}
+		skill, command, err := geminiInstructions(data, skillName)
+		if err != nil {
+			return result, err
+		}
+		commandData, err := toml.Marshal(command)
+		if err != nil {
+			return result, fmt.Errorf("encode Gemini command %s: %w", skillName, err)
+		}
+		commandName := commandFileName(agent, skillName)
+		cmdDest := filepath.Join(projectDir, agent.Dir, commandName)
+		if err := writeGeminiFileWithResult(projectDir, cmdDest, commandData, &result); err != nil {
+			return result, err
+		}
+		skillDir := filepath.Join(projectDir, ".gemini", "skills", skillName)
+		if err := fs.WalkDir(commands, skillName, func(assetPath string, d fs.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				return walkErr
+			}
+			if d.IsDir() {
+				return nil
+			}
+			rel := strings.TrimPrefix(assetPath, skillName+"/")
+			var asset []byte
+			if rel == "SKILL.md" {
+				asset = skill
+			} else {
+				asset, err = fs.ReadFile(commands, assetPath)
+				if err != nil {
+					return fmt.Errorf("read embedded resource %s: %w", assetPath, err)
+				}
+			}
+			return writeGeminiFileWithResult(projectDir, filepath.Join(skillDir, filepath.FromSlash(rel)), asset, &result)
+		}); err != nil {
+			return result, err
+		}
+	}
+	return result, nil
 }

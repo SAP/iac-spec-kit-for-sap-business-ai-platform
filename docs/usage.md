@@ -1,6 +1,6 @@
 # Usage
 
-The CLI scaffolds projects with `sap-iac init`, reports its build with `sap-iac version`, and manages service-parameter catalogue entries with `sap-iac catalogue convert`. Infrastructure planning and generation happen inside your AI agent through the generated `sap-iac.*` commands.
+The CLI scaffolds projects with `sap-iac init`, refreshes command files with `sap-iac update`, reports its build with `sap-iac version`, and manages service-parameter catalogue entries with `sap-iac catalogue convert`. Infrastructure planning and generation happen inside your AI agent through the generated `sap-iac.*` commands.
 
 ## `sap-iac init`
 
@@ -157,6 +157,7 @@ Each command reads and writes files under `specs/`, `memory/`, and `terraform/`.
 
 | Command | Purpose | Output / effect |
 |---|---|---|
+| `sap-iac update [--agent <agents>]` | Refresh agent command files in an existing project from the current CLI version. Must be run from inside the project directory. | Overwrites only agent command files; leaves `specs/`, `memory/`, `terraform/`, and `backend.tf` untouched. Reports which files changed and which were already current. |
 | `sap-iac version` | Print the binary version. | Writes the version to standard output. |
 | `sap-iac catalogue convert <schema.json> --service <offering> --plans <plan[,plan]>` | Convert a JSON Schema into a service-parameter catalogue entry. | Writes YAML to standard output by default. |
 | `sap-iac catalogue convert ... --append` | Add the converted entry to a project catalogue. | Walks upward from the current directory to the nearest directory containing `specs/` or `memory/`, then appends to `memory/service-params-catalogue.yaml`; it fails when no project is found. |

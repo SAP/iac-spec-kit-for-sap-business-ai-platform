@@ -2,6 +2,7 @@
 package scaffold
 
 import (
+	"bytes"
 	"embed"
 	"fmt"
 	"io/fs"
@@ -28,6 +29,13 @@ const (
 	// platform-validation record is ignored, leaving project content untouched.
 	ModeAgentOnly
 )
+
+// UpdateResult holds the per-file outcome of an Update run.
+type UpdateResult struct {
+	Added   []string // relative paths of files that did not exist before
+	Updated []string // relative paths of files whose content changed
+	Current []string // relative paths of files already up to date
+}
 
 // Agent describes a supported AI coding agent and where its command files live.
 type Agent struct {
@@ -280,18 +288,23 @@ func ensureGitignoreEntry(dir, entry string) error {
 }
 
 func copyCommandsForAgent(projectDir string, commands embed.FS, agent Agent) error {
+	_, err := copyCommandsForAgentWithResult(projectDir, commands, agent)
+	return err
+}
+
+func copyCommandsForAgentWithResult(projectDir string, commands embed.FS, agent Agent) (UpdateResult, error) {
 	if agent.ID == "gemini" {
-		return installGemini(projectDir, commands, agent)
+		return installGeminiWithResult(projectDir, commands, agent)
 	}
 	destDir := filepath.Join(projectDir, agent.Dir)
-	return fs.WalkDir(commands, ".", func(path string, d fs.DirEntry, err error) error {
+	var result UpdateResult
+	err := fs.WalkDir(commands, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() || path == "." {
 			return nil
 		}
-		// Only process skill entry points; skip any stray files.
 		if filepath.Base(path) != "SKILL.md" {
 			return nil
 		}
@@ -300,12 +313,49 @@ func copyCommandsForAgent(projectDir string, commands embed.FS, agent Agent) err
 			return fmt.Errorf("read embedded file %s: %w", path, err)
 		}
 		skillName := filepath.Base(filepath.Dir(path))
+		rel := filepath.Join(agent.Dir, commandFileName(agent, skillName))
 		dest := filepath.Join(destDir, commandFileName(agent, skillName))
+		existing, readErr := os.ReadFile(dest)
+		if readErr == nil && bytes.Equal(existing, data) {
+			result.Current = append(result.Current, rel)
+			return nil
+		}
 		if err := os.WriteFile(dest, data, 0o644); err != nil {
 			return fmt.Errorf("write %s: %w", dest, err)
 		}
+		if os.IsNotExist(readErr) {
+			result.Added = append(result.Added, rel)
+		} else {
+			result.Updated = append(result.Updated, rel)
+		}
 		return nil
 	})
+	return result, err
+}
+
+// Update rewrites agent command files in an existing project directory,
+// returning which files changed and which were already current.
+// It is equivalent to Apply(ModeAgentOnly) but provides a diff report.
+func Update(dir string, commands embed.FS, agents []Agent) (UpdateResult, error) {
+	for _, entry := range []string{platformvalidation.Ignore, filepath.Join("memory", GlobalAccountFile)} {
+		if err := ensureGitignoreEntry(dir, entry); err != nil {
+			return UpdateResult{}, err
+		}
+	}
+	var combined UpdateResult
+	for _, agent := range agents {
+		if err := os.MkdirAll(filepath.Join(dir, agent.Dir), 0o755); err != nil {
+			return UpdateResult{}, fmt.Errorf("create agent directory %s: %w", agent.Dir, err)
+		}
+		r, err := copyCommandsForAgentWithResult(dir, commands, agent)
+		if err != nil {
+			return UpdateResult{}, err
+		}
+		combined.Added = append(combined.Added, r.Added...)
+		combined.Updated = append(combined.Updated, r.Updated...)
+		combined.Current = append(combined.Current, r.Current...)
+	}
+	return combined, nil
 }
 
 // commandFileName maps a skill directory name to its agent command filename.

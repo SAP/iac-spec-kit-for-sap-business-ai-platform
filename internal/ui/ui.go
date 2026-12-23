@@ -115,6 +115,51 @@ func printSuccess(w io.Writer, name string, agentIDs []string, mode scaffold.Mod
 
 type stepRow struct{ step, cmd, desc string }
 
+// PrintUpdateSuccess prints the post-update summary to stdout.
+func PrintUpdateSuccess(result scaffold.UpdateResult, agentIDs []string) {
+	printUpdateSuccess(os.Stdout, result, agentIDs)
+}
+
+func printUpdateSuccess(w io.Writer, result scaffold.UpdateResult, agentIDs []string) {
+	var sb strings.Builder
+
+	sb.WriteString("\n")
+	sb.WriteString(checkLine.Render(successMark + "  " + strings.Join(agentIDs, ", ") + " configured"))
+	sb.WriteString("\n\n")
+
+	var body strings.Builder
+
+	nAdded := len(result.Added)
+	nUpdated := len(result.Updated)
+
+	if nAdded == 0 && nUpdated == 0 {
+		body.WriteString(headingStyle.Render("Already up to date"))
+		body.WriteString("\n")
+	} else {
+		parts := []string{}
+		if nAdded > 0 {
+			parts = append(parts, fmt.Sprintf("%d added", nAdded))
+		}
+		if nUpdated > 0 {
+			parts = append(parts, fmt.Sprintf("%d updated", nUpdated))
+		}
+		parts = append(parts, fmt.Sprintf("%d already up to date", len(result.Current)))
+		body.WriteString(headingStyle.Render(strings.Join(parts, ", ")))
+		body.WriteString("\n\n")
+		for _, p := range result.Added {
+			fmt.Fprintf(&body, "  %s %s\n", stepStyle.Render("+"), p)
+		}
+		for _, p := range result.Updated {
+			fmt.Fprintf(&body, "  %s %s\n", stepStyle.Render("·"), p)
+		}
+	}
+
+	sb.WriteString(panel.Render(body.String()))
+	sb.WriteString("\n\n")
+
+	_, _ = fmt.Fprint(w, sb.String())
+}
+
 func section(b *strings.Builder, title string, rows []stepRow) {
 	fmt.Fprintf(b, "%s\n\n", sectionTitle.Render(title))
 	for _, r := range rows {

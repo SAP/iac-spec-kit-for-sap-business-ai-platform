@@ -73,7 +73,7 @@ If Git **is** installed but `git init` fails, `init` treats this as a hard error
 
 ### The agent does not recognise the `sap-iac.*` commands
 
-Confirm you scaffolded for the agent you are using and that its command directory exists (`.claude/commands/`, `.codex/prompts/`, `.cursor/rules/`, `.github/instructions/`, or `.gemini/commands/`). If you recently updated the CLI, see [Updating](updating.md) to refresh the command files.
+Confirm you scaffolded for the agent you are using and that its command directory exists (`.claude/commands/`, `.codex/prompts/`, `.cursor/rules/`, `.github/instructions/`, or `.gemini/commands/`). If you recently updated the CLI, run `sap-iac update --agent <your-agent>` from inside the project to refresh the command files, or see [Updating](updating.md).
 
 For Gemini CLI, command files must be TOML, such as `.gemini/commands/sap-iac.scenario.toml`. Run `/commands reload`, then `/commands list`, from a session started in the project directory. Native `SKILL.md` files alone do not define `/sap-iac.*` slash commands.
 

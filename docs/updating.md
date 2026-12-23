@@ -25,18 +25,21 @@ go build -o sap-iac ./cmd/sap-iac
 To pick up updated commands in an existing project:
 
 1. Update the CLI, as described above.
-2. From the parent directory, pass the existing project's directory name and the agents to refresh:
+2. From inside the project directory, run:
+   ```sh
+   sap-iac update --agent claude
+   ```
+   `update` rewrites only the agent command files and reports which files changed and which were already current. Your `specs/`, `memory/`, and `terraform/` content is never touched.
+
+   Alternatively, `sap-iac init` from the parent directory achieves the same result for an existing sap-iac project:
    ```sh
    sap-iac init my-project --agent claude
    ```
-   Alternatively, run `sap-iac init` from inside the project and choose **Add / update AI agent in current project** from the interactive menu.
 
-Your `specs/`, `memory/`, and `terraform/` content is untouched. The selected agent command files and `.sap-iac/platform-validation.md` are refreshed, and the managed `.gitignore` entries are ensured.
-
-To add or refresh Gemini CLI, run:
+To add or refresh Gemini CLI, run from inside the project:
 
 ```sh
-sap-iac init my-project --agent gemini
+sap-iac update --agent gemini
 ```
 
 This refreshes both `.gemini/commands/sap-iac.<command>.toml` and `.gemini/skills/sap-iac-<command>/SKILL.md`, including embedded runtime resources. Managed toolkit files are overwritten with the current CLI version. Unrelated custom commands, custom skills, Gemini settings, and unselected agent files are preserved.
